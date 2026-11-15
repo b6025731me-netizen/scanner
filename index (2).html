@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="สแกนกราฟ">
+<title>ตัวสแกนรูปแบบกราฟ</title>
+<style>
+:root{--bg:#f1f5f9;--card:#ffffff;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--up:#16a34a;--dn:#dc2626;--hold:#2563eb;--watch:#d97706;--res:#7c3aed;--sup:#0891b2;--warnbg:#fef3c7;--warnink:#78350f;--head:#0f172a}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#111a2e;--ink:#e5e7eb;--mut:#94a3b8;--line:#243049;--up:#22c55e;--dn:#f87171;--hold:#60a5fa;--watch:#fbbf24;--res:#a78bfa;--sup:#22d3ee;--warnbg:#3b2f0b;--warnink:#fde68a;--head:#060b16}}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Sarabun","Noto Sans Thai",sans-serif}
+header{background:var(--head);color:#fff;padding:12px 14px 0;position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0 0 2px}header .st{font-size:12px;color:#cbd5e1;min-height:18px}
+nav{display:flex;gap:2px;margin-top:8px}nav button{flex:1;background:none;border:0;border-bottom:3px solid transparent;color:#cbd5e1;font:inherit;font-size:13.5px;padding:9px 0;cursor:pointer;white-space:nowrap}
+nav button.on{color:#fff;border-bottom-color:#60a5fa;font-weight:600}
+main{max-width:720px;margin:0 auto;padding:12px 12px 48px}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.btn{background:var(--hold);color:#fff;border:0;border-radius:10px;font:inherit;font-weight:600;padding:11px 18px;cursor:pointer}.btn:disabled{opacity:.55}
+h2{font-size:17px;margin:20px 0 6px}.sub{font-weight:600;font-size:14px;margin-top:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+.buy{border-left:6px solid var(--up)}.hold{border-left:6px solid var(--hold)}.watch{border-left:6px solid var(--watch)}
+.tag.q3{background:#15803d;color:#fff}.tag.q2{background:#b45309;color:#fff}.tag.q1,.tag.q0{background:#b91c1c;color:#fff}.qbox{margin:8px 0;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font-size:14px;line-height:1.6}
+.btn2{display:block;width:100%;margin:8px 0;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.seg{display:flex;gap:6px;margin-bottom:8px}.seg button{flex:1;padding:10px 0;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--hold);border-color:var(--hold);color:#fff}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.filters label{margin:0 0 4px}
+select{width:100%;font:inherit;font-size:15px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.tag.pat{background:var(--res);color:#fff}
+.sym{font-size:18px;font-weight:700;margin-bottom:2px}.tag{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;background:var(--line);margin:2px 6px 2px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:6px}td,th{padding:6px 6px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+td:first-child,th:first-child{text-align:left}th{font-weight:600;color:var(--mut);font-size:13px}tr:last-child td{border-bottom:0}
+.scroll{overflow-x:auto}.ok{color:var(--up)}.bad{color:var(--dn)}.mut{color:var(--mut);font-size:13px}
+.warn{background:var(--warnbg);color:var(--warnink);border-radius:10px;padding:9px 11px;font-size:13px;margin:10px 0}
+ul{margin:6px 0 0 18px;padding:0;font-size:14px}canvas.chart{display:block;width:100%;margin-top:10px;border-radius:8px}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}input[type=number]{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.chk{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:14px}.chk input{width:20px;height:20px}
+ol{margin:6px 0 0 20px;padding:0}ol li{margin:4px 0}
+.top{display:flex;align-items:center;flex-wrap:wrap;gap:6px}.top .sym{margin:0 4px 0 0}.top .tag{margin:0}.top .res{margin-left:auto;font-weight:700;font-size:15px}
+.card.lose{border-left:6px solid var(--dn)}
+.tag.tf{background:var(--head);color:#fff;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 6px}.kv{background:var(--bg);border-radius:10px;padding:8px 9px;min-width:0}
+.kv .k{font-size:12px;color:var(--mut)}.kv .v{font-size:16px;font-weight:700;overflow-wrap:anywhere;line-height:1.3}.kv .s{font-size:12px;color:var(--mut)}.kv .of{font-size:12px;font-weight:400;color:var(--mut)}
+details{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--hold);padding:5px 0}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>ตัวสแกนรูปแบบกราฟ <span style="font-weight:400;font-size:13px;color:#cbd5e1">Long อย่างเดียว</span></h1>
+  <div class="st" id="status">กำลังเริ่ม...</div>
+  <nav>
+    <button id="nav-scan">สแกน</button><button id="nav-journal">บันทึก</button><button id="nav-stats">สถิติ</button><button id="nav-rules">เงื่อนไข</button><button id="nav-settings">ตั้งค่า</button>
+  </nav>
+</header>
+<main>
+  <section id="tab-scan">
+    <div class="seg" role="group" aria-label="มุมมอง"><button id="tf-all">สรุป</button><button id="tf-4h">4H</button><button id="tf-1d">1D</button><button id="tf-1w">1W</button></div>
+    <div class="bar"><button class="btn" id="btnScan">สแกนตอนนี้</button><span class="mut" id="next"></span></div>
+    <div id="scanOut"><div class="mut">กำลังดึงราคา...</div></div>
+    <div class="warn">เครื่องมือนี้แสดงสัญญาณตามกติกาเท่านั้น ไม่ได้ส่งคำสั่งซื้อขาย และไม่ใช่คำแนะนำการลงทุน ระบบนี้แพ้ราว 2 ใน 3 ไม้ ราคา liquidation เป็นค่าประมาณ ให้ยึดตัวเลขที่กระดานแสดง</div>
+  </section>
+  <section id="tab-journal" hidden><div id="jrOut"></div></section>
+  <section id="tab-stats" hidden><div id="statOut"></div></section>
+  <section id="tab-rules" hidden>
+    <h2>เงื่อนไขการเข้า (ต้องครบทุกข้อ)</h2>
+    <div class="card"><ol>
+      <li>มี<b>เส้นแนวต้าน</b>ลากผ่านจุดกลับตัวสูง แตะบนเส้นเดียวกัน<b>อย่างน้อย 3 จุด</b> ใน 120 แท่งล่าสุด</li>
+      <li>มี<b>เส้นแนวรับ</b>ลากผ่านจุดกลับตัวต่ำ แตะอย่างน้อย 2 จุด อยู่ใต้ราคา และยังไม่ถูกทำลาย</li>
+      <li>สองเส้นอยู่ใน<b>ช่วงเวลาเดียวกัน</b> ช่วงที่ซ้อนกันอย่างน้อยครึ่งหนึ่งของความยาวรูปแบบ</li>
+      <li><b>วิธีนับจุดแตะ กรอบ 4H (สลับฝั่ง):</b> ราคาต้องชนแนวต้าน กลับไปชนแนวรับ แล้วกลับมาชนแนวต้านอีก จึงนับแนวต้านเป็นครั้งที่ 2 ต้องได้ลำดับ บน ล่าง บน ล่าง บน • <b>กรอบ 1D, 1W (ย่อออกครึ่งทาง):</b> สองจุดแตะนับแยกกันเมื่อระหว่างนั้นราคาย่อออกจากเส้นอย่างน้อยครึ่งหนึ่งของความสูงรูปแบบ • ทุกกรอบต้องได้แนวต้าน 3 ครั้ง แนวรับ 2 ครั้ง และรูปแบบยาวอย่างน้อย 15 แท่ง</li>
+      <li>รูปแบบสูงอย่างน้อย 1.5 ATR ที่จุดเริ่ม และเส้นทั้งสองยังไม่ตัดกัน</li>
+      <li>จัดเข้าชนิดรูปแบบได้ชัดเจน (ดูรายการด้านล่าง) รูปปากกว้างไม่นับ</li>
+      <li><b>กรอบ 1D และ 1W:</b> เล่นเฉพาะสามเหลี่ยมสมมาตร สามเหลี่ยมขาลง ลิ่มขาลง กรอบสี่เหลี่ยม ธง และธงสามเหลี่ยม ตัดช่องขาขึ้น ลิ่มขาขึ้น ช่องขาลง และสามเหลี่ยมขาขึ้นออก • <b>กรอบ 1W:</b> ยืนยันจุดกลับตัวด้วย 2 แท่งแต่ละข้าง (กรอบอื่นใช้ 3 แท่ง) และระยะ SL ไม่เกิน 15% • <b>กรอบ 4H:</b> เล่นครบ 10 รูปแบบ</li>
+      <li>เส้นทั้งสองไม่ชันเกิน 0.1 ATR ต่อแท่ง และยังไม่เคยมีแท่งปิดเหนือเส้นแนวต้าน</li>
+      <li>แท่ง<b>ปิด</b>เหนือเส้นแนวต้านเกิน 0.1 ATR โดยแท่งก่อนหน้ายังปิดใต้เส้น</li>
+      <li>ยังไม่มีไม้เปิดค้างในเหรียญนั้น</li>
+      <li><b>กรอบ 4H และ 1D: RSI ต้องไม่ขัดแย้งกับราคาตอนทะลุ</b> ถ้าแท่งที่ทะลุทำราคาสูงกว่าจุดสูงที่ยืนยันแล้วล่าสุด แต่ RSI ต่ำกว่า RSI ที่จุดสูงนั้น ระบบจะไม่เข้า</li>
+      <li><b>กรอบ 1W เข้าด้วยแท่ง 1D:</b> เส้นและรูปแบบดูจากกราฟสัปดาห์ แต่เข้าทันทีที่แท่ง 1D ปิดเหนือเส้น SL และจุดออกยังคิดจากกราฟสัปดาห์ (ปิดตัวเลือกนี้ได้ในหน้าตั้งค่า) • กรอบ 4H และ 1D เข้าเมื่อแท่งของกรอบนั้นเองปิดทะลุ</li>
+      <li>แท่งที่ทะลุต้อง<b>ไม่ปิดไกลเส้นเกินไป</b>: ระยะจากราคาปิดถึง SL ไม่เกิน 8% (กรอบ 4H), 25% (กรอบ 1D) หรือ 15% (กรอบ 1W)</li>
+      <li><b>เฉพาะกรอบ 4H:</b> ราคา BTC ตอนแท่งทะลุปิด สูงกว่าเมื่อ 30 แท่งก่อน (5 วัน)</li>
+    </ol></div>
+    <h2>รูปแบบที่ตรวจ (ทะลุขึ้นด้านบน)</h2>
+    <div class="card"><ul>
+      <li><b>กรอบสี่เหลี่ยม (Rectangle):</b> สองเส้นราบ</li>
+      <li><b>สามเหลี่ยมขาขึ้น (Ascending Triangle):</b> แนวต้านราบ แนวรับยกขึ้น</li>
+      <li><b>สามเหลี่ยมขาลง (Descending Triangle):</b> แนวต้านลาดลง แนวรับราบ</li>
+      <li><b>สามเหลี่ยมสมมาตร (Symmetrical Triangle):</b> แนวต้านลาดลง แนวรับยกขึ้น</li>
+      <li><b>ช่องขาลง / ช่องขาขึ้น (Channel):</b> สองเส้นขนานกัน</li>
+      <li><b>ลิ่มขาลง / ลิ่มขาขึ้น (Wedge):</b> สองเส้นเอียงทางเดียวกันและบีบเข้าหากัน</li>
+      <li><b>ธง / ธงสามเหลี่ยม (Flag, Pennant):</b> รูปแบบสั้นไม่เกิน 40 แท่ง ที่เกิดหลังราคาวิ่งขึ้นแรง</li>
+    </ul><div class="mut" style="margin-top:8px">ยังไม่รวม Head &amp; Shoulders, Double และ Triple Top/Bottom เพราะเส้นคอมีจุดสัมผัสแค่ 2 จุด ไม่เข้ากติกา 3 จุด และรูปแบบขาลงต้องใช้การชอร์ต</div></div>
+    <h2>จุดตัดขาดทุน (SL)</h2><div class="card">ใต้เส้นแนวต้านที่ทะลุ 0.5 ATR ถ้าราคาย่อกลับมาทดสอบเส้นแล้วไม่หลุด ไม้จะยังอยู่</div>
+    <h2>จุดออก (เกิดข้อใดก่อน)</h2>
+    <div class="card"><ol><li>ราคาแตะ SL</li><li>Lower Low: จุดต่ำใหม่ที่ยืนยันแล้ว ต่ำกว่าจุดต่ำก่อนหน้า</li><li>Lower High: จุดสูงใหม่ที่ยืนยันแล้ว ต่ำกว่าจุดสูงก่อนหน้า</li>
+      <li>RSI divergence: จุดสูงใหม่สูงขึ้น แต่ RSI ที่จุดนั้นต่ำกว่าเดิม</li></ol><div class="mut" style="margin-top:8px">จุดกลับตัวจะ "ยืนยัน" หลังผ่านไป 3 แท่ง ข้อ 2 ถึง 4 จึงตัดสินตอนแท่งปิด</div>
+    <h2>คะแนนความน่าเชื่อถือ</h2>
+    <div class="card"><div class="mut" style="margin-bottom:6px">ไม่ได้ตัดสัญญาณออก ใช้บอกว่าสัญญาณไหนควรให้ความสำคัญก่อน ได้ข้อละ 1 คะแนน</div>
+      <div class="sub">กรอบ 4H (5 ข้อ)</div><ol>
+      <li>RSI ของเหรียญตอนแท่งทะลุปิด ต่ำกว่า 70</li><li>BTC ปิดเหนือเส้น EMA200 ของกรอบ 4H</li><li>แท่งสัญญาณอยู่ในวันจันทร์ถึงศุกร์ (เวลา UTC)</li>
+      <li>ราคาเหรียญเพิ่งยืนเหนือ EMA200 ไม่เกิน 5%</li><li>รูปแบบยาวตั้งแต่ 40 แท่ง</li></ol>
+      <div class="mut" style="margin:6px 0 10px">ผลย้อนหลัง: 5/5 เฉลี่ย +4.08R ต่อไม้ (57 ไม้), 3-4/5 เฉลี่ย +0.58R, 0-2/5 เฉลี่ย +0.10R</div>
+      <div class="sub">กรอบ 1D (2 ข้อ)</div><ol><li>BTC ปิดเหนือเส้น EMA200 ของกรอบรายวัน</li><li>รูปแบบยาวตั้งแต่ 40 แท่ง</li></ol>
+      <div class="mut" style="margin-top:6px">ผลย้อนหลัง: 2/2 เฉลี่ย +1.58R, 1/2 เฉลี่ย +0.85R, 0/2 เฉลี่ย +0.53R • กรอบ 1W ยังไม่มีคะแนน • วอลุ่มของแท่งทะลุแสดงเป็นข้อมูลเสริม ไม่นับคะแนน</div></div></div>
+    <h2>Leverage ที่แนะนำ</h2><div class="card">เลือกค่าสูงสุด (ไม่เกินที่ตั้งไว้) ที่ราคา liquidation ยังอยู่ต่ำกว่า SL โดยเผื่อระยะอีกครึ่งหนึ่ง ใช้แบบ isolated ทุกไม้ ขนาดไม้คิดจากความเสี่ยงต่อไม้ของกรอบนั้นหารด้วยระยะ SL</div>
+    <h2>เพดานความเสี่ยงรวม</h2><div class="card">หน้าสรุปนับจำนวนไม้และมูลค่ารวมของทุกไม้ที่ระบบถืออยู่ทั้ง 3 กรอบเวลา แล้วเตือนเมื่อเกินเพดานที่ตั้งไว้ เพราะเหรียญมักลงพร้อมกัน เพดานนี้เป็นคำเตือนเท่านั้น ผลทดสอบย้อนหลังไม่ได้ใช้เพดาน ในผลทดสอบถือพร้อมกันไม่เกิน 8 ไม้ใน 95% ของเวลา และมากสุด 17 ไม้</div>
+    <h2>เหรียญที่สแกน</h2><div class="card">คริปโตคู่ USDT บน Binance เรียงตามมูลค่าซื้อขาย 24 ชั่วโมง ไม่รวม stablecoin โทเคนทองคำ และหุ้นที่ทำเป็นโทเคน • กรอบ 4H ใช้ 20 เหรียญแรก กรอบ 1D ใช้ 100 เหรียญแรก (เปลี่ยนได้ในหน้าตั้งค่า) กรอบ 1W ใช้ 60 เหรียญแรก (เปลี่ยนได้เช่นกัน) • กดสแกนครั้งเดียวได้ครบทุกกรอบ</div>
+  </section>
+  <section id="tab-settings" hidden>
+    <h2>ตั้งค่า</h2>
+    <div class="card">
+      <label for="fEquity">ทุน (USDT)</label><input type="number" id="fEquity" min="1" step="any" inputmode="decimal">
+      <label>ความเสี่ยงต่อไม้ (% ของทุน) ค่าที่ใช้ในผลทดสอบ: 4H 0.25, 1D 0.50, 1W 1.00</label>
+      <div class="row3"><div><label for="fRisk4" style="margin-top:0">4H</label><input type="number" id="fRisk4" min="0.01" step="any" inputmode="decimal"></div><div><label for="fRisk1d" style="margin-top:0">1D</label><input type="number" id="fRisk1d" min="0.01" step="any" inputmode="decimal"></div><div><label for="fRisk1w" style="margin-top:0">1W</label><input type="number" id="fRisk1w" min="0.01" step="any" inputmode="decimal"></div></div>
+      <div class="row2"><div><label for="fMaxPos">เพดานจำนวนไม้ที่ถือพร้อมกัน</label><input type="number" id="fMaxPos" min="1" step="1" inputmode="numeric"></div><div><label for="fMaxExp">เพดานมูลค่ารวม (% ของทุน)</label><input type="number" id="fMaxExp" min="1" step="any" inputmode="decimal"></div></div>
+      <label for="fLev">Leverage สูงสุด</label><input type="number" id="fLev" min="1" step="1" inputmode="numeric">
+      <label for="fFee">ค่าธรรมเนียมต่อครั้ง (%)</label><input type="number" id="fFee" min="0.001" step="any" inputmode="decimal">
+      <div class="row3"><div><label for="selTop">เหรียญ 4H</label><select id="selTop"><option value="20">Top 20</option><option value="50">Top 50</option><option value="100">Top 100</option><option value="200">Top 200</option><option value="300">Top 300</option></select></div>
+      <div><label for="selTopD">เหรียญ 1D</label><select id="selTopD"><option value="20">Top 20</option><option value="50">Top 50</option><option value="100">Top 100</option><option value="200">Top 200</option><option value="300">Top 300</option></select></div>
+      <div><label for="selTopW">เหรียญ 1W</label><select id="selTopW"><option value="20">Top 20</option><option value="60">Top 60</option><option value="100">Top 100</option><option value="200">Top 200</option><option value="300">Top 300</option></select></div></div>
+      <label for="selPat">แสดงเฉพาะรูปแบบ</label><select id="selPat"></select>
+      <div class="chk"><input type="checkbox" id="fStrict"><label for="fStrict" style="margin:0;color:inherit;font-size:14px">กรอบ 4H นับจุดแตะแบบสลับฝั่ง: ต้องชนแนวต้าน กลับไปชนแนวรับ แล้วกลับมาชนแนวต้านอีก จึงนับเป็นครั้งใหม่ (ปิด = นับเมื่อราคาย่อออกจากเส้นครึ่งทาง เหมือนกรอบอื่น)</label></div>
+      <div class="chk"><input type="checkbox" id="fEarly"><label for="fEarly" style="margin:0;color:inherit;font-size:14px">กรอบ 1W: เข้าเมื่อแท่ง 1D ปิดทะลุ ไม่ต้องรอแท่งสัปดาห์ปิด</label></div>
+      <div class="chk"><input type="checkbox" id="fFilt"><label for="fFilt" style="margin:0;color:inherit;font-size:14px">ใช้ตัวกรอง BTC 5 วันเป็นบวก (เฉพาะกรอบ 4H)</label></div>
+      <div class="chk"><input type="checkbox" id="fAuto"><label for="fAuto" style="margin:0;color:inherit;font-size:14px">สแกนเองทุกครั้งที่แท่ง 4H ปิด (ต้องเปิดหน้านี้ค้างไว้)</label></div>
+    </div>
+    <div class="mut">ค่าที่ตั้งจะถูกจำไว้ในเบราว์เซอร์เครื่องนี้</div>
+  </section>
+</main>
+<script>
+// ===== เครื่องยนต์กติกา (ต้องให้ผลตรงกับ ref_engine.py) =====
+let K = 3; const WIN = 120, TOL = 0.3, MAXSLOPE = 0.10, BUF = 0.5, BRK = 0.1, MIN_TOUCH = 3, MIN_SUP = 2, OVERLAP = 0.5, FLAT = 0.015; let SEP = 0;
+
+function ewmWilder(x, n) {            // pandas: ewm(alpha=1/n, adjust=False, min_periods=n).mean()
+  const a = 1 / n, of = 1 - a, out = new Array(x.length).fill(NaN);
+  let w = x[0], nobs = (w === w) ? 1 : 0, oldwt = 1;
+  out[0] = nobs >= n ? w : NaN;
+  for (let i = 1; i < x.length; i++) {
+    const cur = x[i], isObs = cur === cur; if (isObs) nobs++;
+    if (w === w) { oldwt *= of; if (isObs) { if (w !== cur) { w = oldwt * w + a * cur; w = w / (oldwt + a); } oldwt = 1; } }
+    else if (isObs) w = cur;
+    out[i] = nobs >= n ? w : NaN;
+  }
+  return out;
+}
+function atrArr(h, l, c, n = 14) {
+  const tr = new Array(c.length);
+  for (let i = 0; i < c.length; i++) tr[i] = i === 0 ? h[0] - l[0] : Math.max(h[i] - l[i], Math.abs(h[i] - c[i - 1]), Math.abs(l[i] - c[i - 1]));
+  return ewmWilder(tr, n);
+}
+function rsiArr(c, n = 14) {
+  const up = new Array(c.length), dn = new Array(c.length);
+  for (let i = 0; i < c.length; i++) { if (i === 0) { up[i] = NaN; dn[i] = NaN; } else { const x = c[i] - c[i - 1]; up[i] = Math.max(x, 0); dn[i] = -Math.min(x, 0); } }
+  const u = ewmWilder(up, n), d = ewmWilder(dn, n);
+  return u.map((v, i) => (d[i] === 0 || d[i] !== d[i] || v !== v) ? NaN : 100 - 100 / (1 + v / d[i]));
+}
+function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kPiv = 3, sep = 0, rsiDiv = false) {
+  SEP = sep;     // 0 = นับจุดแตะใหม่เมื่อราคาไปชนอีกฝั่งก่อน, มากกว่า 0 = นับเมื่อย่อออกจากเส้นอย่างน้อยสัดส่วนนี้ของความสูงรูปแบบ
+  K = kPiv;      // จำนวนแท่งแต่ละข้างที่ใช้ยืนยันจุดกลับตัว
+  let skipLast = null;
+  const n = c.length, atr = atrArr(h, l, c), rsi = rsiArr(c);
+  const ph = new Array(n).fill(false), pl = new Array(n).fill(false);
+  for (let i = K; i < n - K; i++) {
+    let mx = -Infinity, mn = Infinity;
+    for (let j = i - K; j <= i + K; j++) { if (h[j] > mx) mx = h[j]; if (l[j] < mn) mn = l[j]; }
+    ph[i] = h[i] === mx; pl[i] = l[i] === mn;
+  }
+  const H = [], L = [], trades = []; let lines = [];
+  let pos = 0, epx = 0, stop = 0, et = 0, tch = 0, psh = 0, psl = 0, pshRsi = 0, eline = null, esup = null, ename = "", elen = 0;
+  const r2 = (x, k) => Number(x.toFixed(k));
+  function build(piv, sign, t) {
+    const pts = piv.filter(p => p[0] >= t - WIN), out = new Map(), tol = TOL * atr[t];
+    for (let x = 0; x < pts.length; x++) for (let y = x + 1; y < pts.length; y++) {
+      const a = pts[x][0], va = pts[x][1], b = pts[y][0], vb = pts[y][1];
+      if (b - a < 10) continue;
+      const m = (vb - va) / (b - a);
+      if (Math.abs(m) > MAXSLOPE * atr[t]) continue;
+      let bad = false, tc = 0;
+      for (const [i, v] of pts) { if (i < a) continue; const dev = (v - (va + m * (i - a))) * sign; if (dev > tol) { bad = true; break; } if (Math.abs(dev) <= tol) tc++; }
+      if (bad) continue;
+      for (let i = a; i <= t; i++) if ((c[i] - (va + m * (i - a))) * sign > tol) { bad = true; break; }
+      if (bad) continue;
+      if (tc >= 2) { const key = r2(va + m * (t - a), 1) + "|" + r2(m, 2); const cur = out.get(key); if (!cur || cur[3] < tc) out.set(key, [a, va, m, tc]); }
+    }
+    return [...out.values()];
+  }
+  function touches(piv, ln, t) {
+    const a = ln[0], va = ln[1], m = ln[2], tol = TOL * atr[t], out = [];
+    for (const [i, v] of piv) if (i >= a && i >= t - WIN && Math.abs(v - (va + m * (i - a))) <= tol) out.push(i);
+    return out;
+  }
+  function pattern(t, res) {          // รูปแบบชัดเจน -> [ชื่อ, เส้นแนวรับ] หรือ null (ต้องตรงกับ ref_engine.py)
+    const ar = res[0], vr = res[1], mr = res[2], rt = touches(H, res, t);
+    if (rt.length < 3) return null;
+    const A = atr[t]; let best = null;
+    for (const sl of build(L, -1, t)) {
+      const [as, vs, ms, tcs] = sl;
+      if (tcs < MIN_SUP || vs + ms * (t - as) >= c[t]) continue;
+      const stt = touches(L, sl, t); if (stt.length < 2) continue;
+      const r0 = rt[0], r1 = rt[rt.length - 1], s0 = stt[0], s1 = stt[stt.length - 1];
+      const span = Math.max(r1, s1) - Math.min(r0, s0), ov = span > 0 ? (Math.min(r1, s1) - Math.max(r0, s0)) / span : 0;
+      if (ov < OVERLAP) continue;
+      const st0 = Math.max(r0, s0), beg = Math.min(r0, s0), length = t - beg;
+      const h0 = (vr + mr * (st0 - ar)) - (vs + ms * (st0 - as)), h1 = (vr + mr * (t - ar)) - (vs + ms * (t - as));
+      if (length < 15 || h0 < 1.5 * A || h1 <= 0) continue;
+      const seq = rt.map((i) => [i, 1]).concat(stt.map((i) => [i, -1])).sort((p, q) => (p[0] - q[0]) || (p[1] - q[1]));
+      let alt = 1; for (let k = 1; k < seq.length; k++) if (seq[k][1] !== seq[k - 1][1]) alt++;
+      if (alt < 4) continue;
+      // นับการแตะแยกกันเมื่อราคาย่อออกจากเส้นอย่างน้อย SEP ของความสูงรูปแบบ (เปลี่ยนทิศชัดเจน ไม่ต้องถึงอีกฝั่ง)
+      let gr, gs;
+      if (SEP > 0) {
+        const rv = (k) => vr + mr * (k - ar), sv = (k) => vs + ms * (k - as); gr = 1; gs = 1;
+        for (let q = 1; q < rt.length; q++) { let k = rt[q - 1]; for (let j = rt[q - 1]; j <= rt[q]; j++) if (l[j] < l[k]) k = j; if (rv(k) - l[k] >= SEP * (rv(k) - sv(k))) gr++; }
+        for (let q = 1; q < stt.length; q++) { let k = stt[q - 1]; for (let j = stt[q - 1]; j <= stt[q]; j++) if (h[j] > h[k]) k = j; if (h[k] - sv(k) >= SEP * (rv(k) - sv(k))) gs++; }
+      } else { gr = 0; for (let k = 0; k < seq.length; k++) if (seq[k][1] === 1 && (k === 0 || seq[k - 1][1] !== 1)) gr++; gs = alt - gr; }
+      if (gr < MIN_TOUCH || gs < MIN_SUP) continue;
+      const nr = mr / A, ns = ms / A; let name = null;
+      if (Math.abs(nr) < FLAT && Math.abs(ns) < FLAT) name = "Rectangle";
+      else if (Math.abs(nr) < FLAT && ns >= FLAT) name = "Ascending Triangle";
+      else if (nr <= -FLAT && Math.abs(ns) < FLAT) name = "Descending Triangle";
+      else if (nr <= -FLAT && ns >= FLAT) name = "Symmetrical Triangle";
+      else if (nr < 0 && ns < 0) name = Math.abs(nr - ns) < 0.02 ? "Channel Down" : (ns > nr ? "Falling Wedge" : null);
+      else if (nr > 0 && ns > 0) name = Math.abs(nr - ns) < 0.02 ? "Channel Up" : (ns > nr ? "Rising Wedge" : null);
+      if (name === null) continue;
+      let lo = c[0]; if (beg > 0) { lo = Infinity; for (let i = Math.max(0, beg - 20); i <= beg; i++) if (c[i] < lo) lo = c[i]; }
+      if (length <= 40 && c[beg] - lo >= 5 * A) {
+        if (name === "Channel Down" || name === "Rectangle" || name === "Falling Wedge") name = "Flag";
+        else if (name.endsWith("Triangle")) name = "Pennant";
+      }
+      if (best === null || ov > best[0] || (ov === best[0] && tcs > best[1])) best = [ov, tcs, name, sl, length];
+    }
+    return best === null || skip.includes(best[2]) ? null : [best[2], best[3], best[4]];
+  }
+  // เข้าด้วยแท่งกรอบเล็กที่ปิดทะลุเส้นของกรอบใหญ่ ใช้เส้นที่รู้ ณ สิ้นแท่ง t-1 เท่านั้น  sb = { c: [], l: [] } ของแท่งกรอบเล็กในแท่งใหญ่ t
+  let kindSub = false, fwl = Infinity, eSub = -1;
+  const trySub = (t, sb, upto, nd) => {
+    const a1 = atr[t - 1];
+    for (let j = 0; j < upto; j++) {
+      const cd = sb.c[j], frac = (j + 1) / nd; let best = null;
+      for (const ln of lines) {
+        const [a, va, m, tc] = ln, lv = va + m * (t - 1 + frac - a), lvp = va + m * (t - 1 - a);
+        if (cd - lv > BRK * a1 && c[t - 1] - lvp <= BRK * a1 && tc >= MIN_TOUCH && (best === null || tc > best[3])) best = [a, va, m, tc, lv];
+      }
+      if (best) {
+        const pt = pattern(t - 1, best);
+        if (pt) { const st = best[4] - BUF * a1; if (cd > st && (cd - st) / cd <= maxSL) return { j, cd, st, best, pt }; }
+        return null;
+      }
+    }
+    return null;
+  };
+  const enterSub = (t, r, sb) => {
+    pos = 1; epx = r.cd; stop = r.st; et = t; tch = r.best[3]; eline = r.best.slice(0, 4); esup = r.pt[1]; ename = r.pt[0]; elen = r.pt[2]; kindSub = true; eSub = r.j;
+    psh = H[H.length - 1][1]; pshRsi = rsi[H[H.length - 1][0]]; psl = L[L.length - 1][1];
+    fwl = Infinity; for (let k = r.j + 1; k < sb.l.length; k++) if (sb.l[k] < fwl) fwl = sb.l[k];
+  };
+  for (let t = 1; t < n; t++) {
+    if (sub && !pos && t >= 2 && sub[t] && atr[t - 1] === atr[t - 1] && rsi[t - 1] === rsi[t - 1] && H.length && L.length) {
+      const r = trySub(t, sub[t], sub[t].c.length - 1, sub[t].c.length); if (r) enterSub(t, r, sub[t]);
+    }
+    const i = t - K; let newH = false, newL = false;
+    if (i >= K) { if (ph[i]) { H.push([i, h[i]]); newH = true; } if (pl[i]) { L.push([i, l[i]]); newL = true; } }
+    if (atr[t] !== atr[t] || rsi[t] !== rsi[t] || atr[t - 1] !== atr[t - 1]) continue;
+    if (pos) {
+      let why = null, px = null;
+      if (t === et && kindSub) { if (fwl <= stop) { why = "SL"; px = stop; } }
+      else if (l[t] <= stop) { why = "SL"; px = Math.min(stop, o[t]); }
+      if (!why) {
+        if (newL && L.length >= 2 && L[L.length - 1][1] < psl) why = "Lower Low";
+        else if (newH && H.length >= 2) {
+          const lh = H[H.length - 1];
+          if (lh[1] < psh) why = "Lower High";
+          else if (rsi[lh[0]] < pshRsi && lh[0] > et) why = "RSI divergence";
+        }
+        if (newH) { psh = H[H.length - 1][1]; pshRsi = rsi[H[H.length - 1][0]]; }
+        if (newL) psl = L[L.length - 1][1];
+        px = c[t];
+      }
+      if (why) { trades.push({ et, xt: t, entry: epx, exit: px, stop, why, touch: tch, name: ename, len: elen, sub: kindSub }); pos = 0; }
+      continue;
+    }
+    if (newH) lines = build(H, 1, t);
+    if (!H.length || !L.length) continue;
+    let best = null; const keep = [];
+    for (const ln of lines) {
+      const [a, va, m, tc] = ln, lv = va + m * (t - a), lvp = va + m * (t - 1 - a);
+      if (c[t] - lv > BRK * atr[t] && c[t - 1] - lvp <= BRK * atr[t]) { if (tc >= MIN_TOUCH && (best === null || tc > best[3])) best = [a, va, m, tc, lv]; }
+      else if (c[t] - lv <= TOL * atr[t]) keep.push(ln);
+    }
+    lines = keep;
+    // RSI ขัดแย้งกับราคาตอนทะลุ (ราคาสูงกว่าจุดสูงที่ยืนยันแล้วล่าสุด แต่ RSI ต่ำกว่า RSI ที่จุดนั้น): ไม่เข้า
+    if (best && rsiDiv && h[t] > H[H.length - 1][1] && rsi[t] < rsi[H[H.length - 1][0]]) { if (t === n - 1) skipLast = { div: true, name: "" }; best = null; }
+    const pt = best ? pattern(t, best) : null;
+    if (best && pt) {
+      const st = best[4] - BUF * atr[t];
+      if (c[t] > st && (c[t] - st) / c[t] > maxSL) { if (t === n - 1) skipLast = { sl: (c[t] - st) / c[t], name: pt[0] }; }
+      else if (c[t] > st) {
+        pos = 1; kindSub = false; eSub = -1; epx = c[t]; stop = st; et = t; tch = best[3]; eline = best.slice(0, 4); esup = pt[1]; ename = pt[0]; elen = pt[2];
+        psh = H[H.length - 1][1]; pshRsi = rsi[H[H.length - 1][0]]; psl = L[L.length - 1][1];
+      }
+    }
+  }
+  const t = n - 1; let watch = [];
+  if (!pos && atr[t] === atr[t] && L.length) for (const ln of lines) if (ln[3] >= MIN_TOUCH) { const pt = pattern(t, ln); if (pt) watch.push([ln, pt[0], pt[1]]); }
+  // แท่งใหญ่ที่กำลังวิ่งอยู่: tail = { c: [], l: [], nd } ของแท่งกรอบเล็กที่ปิดแล้วในแท่งนั้น
+  let fresh = !!pos && et === n - 1 && !kindSub && !(tail && tail.c.length), slHit = false;
+  if (tail && tail.c.length) {
+    if (pos) { for (const v of tail.l) if (v <= stop) slHit = true; }
+    else if (n >= 2 && atr[n - 1] === atr[n - 1] && rsi[n - 1] === rsi[n - 1] && H.length && L.length) {
+      const r = trySub(n, tail, tail.c.length, tail.nd);
+      if (r) { enterSub(n, r, tail); fresh = r.j === tail.c.length - 1; if (fwl <= stop) slHit = true; watch = []; }
+    }
+  }
+  const state = { skipLast, n, close: tail && tail.c.length ? tail.c[tail.c.length - 1] : c[t], atr: atr[t], rsi: rsi[t], pos, watch, H, L, fresh, slHit, sub: kindSub, eSub };
+  if (pos) Object.assign(state, { entry: epx, stop, et, touch: tch, line: eline, esup, name: ename, elen, psh, psl, pshRsi });
+  return { trades, state };
+}
+
+// ===== ส่วนแอป: ดึงราคา สแกน แสดงผล =====
+const STABLE = new Set(["USDC","BUSD","TUSD","FDUSD","DAI","USDP","EUR","PAX","UST","SUSD","AEUR","EURI","USD1","AUD","GBP","BFUSD","XUSD","USDE",
+  "WBTC","WBETH","BNSOL","PAXG","XAUT","USTC","PYUSD","RLUSD","U"]);
+const STOCKS = new Set(["NVDA","TSLA","AAPL","MSFT","AMZN","GOOGL","GOOG","META","SNDK","COIN","MSTR","AMD","INTC","PLTR","HOOD","CRCL","SPY","QQQ",
+  "SPCX","SOXL","TQQQ","SQQQ","SPXL","NVDL","TSLL","GLD","SLV","IBIT","NFLX","MU","AVGO","ORCL","BABA","TSM","UBER","GME","IBM","JPM","DIS","NKE","PYPL","SMCI","ARM"]);
+const LEV = ["UP","DOWN","BULL","BEAR"];
+const BINANCE = ["https://data-api.binance.vision","https://api.binance.com","https://api1.binance.com"];
+const DEF = { equity: 1000, risk4: 0.25, risk1d: 0.5, risk1w: 1, maxLev: 10, fee: 0.05, nCoins: 20, nCoinsD: 100, nCoinsW: 60, maxPos: 8, maxExp: 100, auto: true, tf: "all", pat: "all", filt: true, early: true, strict: true };
+const H1 = 3600 * 1000, NW = 60, TFS = ["4h", "1d", "1w"], RKEY = { "4h": "risk4", "1d": "risk1d", "1w": "risk1w" };
+const TF = {
+  "4h": { div: true, maxSL: 0.08, label: "4H", step: 4 * H1, okx: "4H", flat: 180, note: "", risk: 0.25, min: 200 },
+  "1d": { div: true, skip: ["Channel Up", "Rising Wedge", "Channel Down", "Ascending Triangle"], maxSL: 0.25, label: "1D", step: 24 * H1, okx: "1Dutc", flat: 60, note: "กรอบรายวันย้อนหลังได้ราว +37% ต่อปีที่ความเสี่ยง 0.50% ต่อไม้ (100 เหรียญแรก) แต่ขาดทุนสูงสุดลึกถึง -15% และปี 2022 ขาดทุน", risk: 0.5, min: 150 },
+  "1w": { sub: "1d", nd: 7, k: 2, skip: ["Channel Up", "Rising Wedge", "Channel Down", "Ascending Triangle"], maxSL: 0.15, label: "1W", step: 168 * H1, okx: "1Wutc", flat: 26, note: "กรอบรายสัปดาห์ได้ราว +4% ต่อปีในผลทดสอบ จากเพียง 22 ไม้ (ชนะ 27%) กำไรเกือบทั้งหมดมาจากปี 2024 ตัวเลขยังเชื่อถือไม่ได้ ใช้ดูรูปแบบระยะยาวประกอบเท่านั้น", risk: 1, min: 60 } };
+const PAT = { "Rectangle": "กรอบสี่เหลี่ยม", "Ascending Triangle": "สามเหลี่ยมขาขึ้น", "Descending Triangle": "สามเหลี่ยมขาลง", "Symmetrical Triangle": "สามเหลี่ยมสมมาตร",
+  "Channel Down": "ช่องขาลง", "Channel Up": "ช่องขาขึ้น", "Falling Wedge": "ลิ่มขาลง", "Rising Wedge": "ลิ่มขาขึ้น", "Flag": "ธง", "Pennant": "ธงสามเหลี่ยม" };
+const patName = (n) => (PAT[n] ? PAT[n] + " (" + n + ")" : n);
+function nextClose(tf) { const st = TF[tf].step, off = tf === "1w" ? 4 * 24 * H1 : 0; return Math.ceil((Date.now() + 1000 - off) / st) * st + off; }
+let CFG = Object.assign({}, DEF), SRC = { name: null, base: null }, RES = {}, LAST = null, TIMER = null, BUSY = false, SHOWALL = false, JR = [];
+const JKEY = "ls4h_journal"; let JPIC = 10;
+function loadCfg() { try { const s = JSON.parse(localStorage.getItem("ls4h_cfg") || "{}"); for (const k in DEF) if (k in s && typeof s[k] === typeof DEF[k]) CFG[k] = s[k]; if (CFG.tf !== "all" && !TF[CFG.tf]) CFG.tf = "all"; } catch (e) { /* ไม่มีที่เก็บก็ใช้ค่าเริ่มต้น */ } }
+function saveCfg() { try { localStorage.setItem("ls4h_cfg", JSON.stringify(CFG)); } catch (e) { /* เงียบไว้ */ } }
+function loadJ() { try { const a = JSON.parse(localStorage.getItem(JKEY) || "[]"); JR = Array.isArray(a) ? a.filter((j) => j && j.id && TF[j.tf]) : []; } catch (e) { JR = []; } }
+function saveJ() {      // เก็บรูปของไม้ที่ปิดล่าสุด 120 ไม้ ถ้าที่เก็บเต็มให้ทิ้งรูปเก่าก่อน
+  if (JR.length > 600) JR = JR.slice(-600);
+  const withSnap = JR.filter((j) => j.snap).sort((a, b) => b.tOut - a.tOut); withSnap.slice(120).forEach((j) => { delete j.snap; });
+  for (let k = 0; k < 8; k++) { try { localStorage.setItem(JKEY, JSON.stringify(JR)); return; } catch (e) { const w = JR.filter((j) => j.snap).sort((a, b) => a.tOut - b.tOut); if (!w.length) return; w.slice(0, Math.ceil(w.length / 3)).forEach((j) => { delete j.snap; }); } }
+}
+const base = (s) => s.replace(/-?USDT$/, "");
+
+
+const $ = (q) => document.querySelector(q);
+const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+function okBase(b) { return !STABLE.has(b) && !LEV.some((x) => b.endsWith(x)) && !(b.endsWith("B") && STOCKS.has(b.slice(0, -1))); }
+function fnum(x) {
+  if (x === null || x === undefined || x !== x) return "-";
+  const a = Math.abs(x), f = (d) => x.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  return a >= 1000 ? f(0) : a >= 10 ? f(2) : a >= 0.1 ? f(4) : a >= 0.001 ? x.toFixed(6) : x.toFixed(8);
+}
+const money = (x) => x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const tfmt = (ms) => new Date(ms).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+async function getJSON(url, ms = 15000) {      // จับเวลาเองโดยไม่ใช้ AbortSignal (ตัวแสดงตัวอย่างบางแอปส่งต่อ signal ไม่ได้)
+  let to; const timeout = new Promise((_, rej) => { to = setTimeout(() => rej(new Error("หมดเวลารอ")), ms); });
+  try { const r = await Promise.race([fetch(url), timeout]); if (!r.ok) throw new Error("HTTP " + r.status); return await r.json(); }
+  finally { clearTimeout(to); }
+}
+async function pickSource() {
+  for (const b of BINANCE) { try { await getJSON(b + "/api/v3/time", 6000); SRC = { name: "Binance", base: b }; return; } catch (e) { /* ลองตัวถัดไป */ } }
+  await getJSON("https://www.okx.com/api/v5/public/time", 6000); SRC = { name: "OKX", base: "okx" };
+}
+async function topSymbols(n) {
+  let rows;
+  if (SRC.base === "okx") {
+    const t = (await getJSON("https://www.okx.com/api/v5/market/tickers?instType=SPOT")).data;
+    rows = t.filter((x) => x.instId.endsWith("-USDT") && okBase(x.instId.slice(0, -5))).map((x) => [x.instId, parseFloat(x.volCcy24h || 0)]);
+  } else {
+    const t = await getJSON(SRC.base + "/api/v3/ticker/24hr");
+    rows = t.filter((x) => x.symbol.endsWith("USDT") && okBase(x.symbol.slice(0, -4))).map((x) => [x.symbol, parseFloat(x.quoteVolume)]);
+  }
+  return rows.sort((a, b) => b[1] - a[1]).slice(0, n).map((r) => r[0]);
+}
+const FN = 30;                            // ตัวกรองเสริม: BTC 30 แท่ง (5 วันบน 4H) และวอลุ่มเทียบค่าเฉลี่ย 30 แท่งก่อนหน้า ทดสอบเฉพาะกรอบ 4H
+function emaArr(c, n) { const o = [], a = 2 / (n + 1); let e = c[0]; for (let i = 0; i < c.length; i++) { e = i ? e + a * (c[i] - e) : e; o.push(e); } return o; }
+// คะแนนความน่าเชื่อถือ: 4H มี 5 ข้อ, 1D มี 2 ข้อ (เลือกจากผลทดสอบย้อนหลัง)  gate = ใช้ตัวกรอง BTC 5 วันตัดสัญญาณหรือไม่
+function checks(d, i, btc, len, tf, gate) {
+  let vol = null, br = null;
+  if (d.v && i >= FN) { let a = 0; for (let k = i - FN; k < i; k++) a += d.v[k]; if (a > 0 && isFinite(a)) vol = d.v[i] / (a / FN); }
+  let j = btc ? btc.idx.get(d.t[i]) : undefined; if (btc && j === undefined && i === d.t.length - 1) j = btc.c.length - 1;   // แท่งที่กำลังวิ่ง: ใช้แท่ง BTC ล่าสุดที่ปิดแล้ว
+  if (j !== undefined && j >= FN) br = (btc.c[j] / btc.c[j - FN] - 1) * 100;
+  if (!d.rsi) d.rsi = rsiArr(d.c); if (!d.ema) d.ema = emaArr(d.c, 200);
+  const rsi = d.rsi[i], bUp = j !== undefined ? btc.c[j] > btc.ema[j] : false, wd = new Date(d.t[i]).getUTCDay(), ve = (d.c[i] / d.ema[i] - 1) * 100, long = len >= 40, items = [];
+  if (tf === "4h") {
+    items.push(["RSI ของเหรียญต่ำกว่า 70 (ตอนเข้า " + rsi.toFixed(0) + ")", rsi < 70], ["BTC อยู่เหนือ EMA200 ของกรอบ 4H", bUp], ["แท่งสัญญาณอยู่ในวันจันทร์ถึงศุกร์", wd >= 1 && wd <= 5],
+      ["ราคาเหรียญเพิ่งยืนเหนือ EMA200 ไม่เกิน 5% (ตอนเข้า " + (ve >= 0 ? "+" : "") + ve.toFixed(1) + "%)", ve > 0 && ve <= 5], ["รูปแบบยาวตั้งแต่ 40 แท่ง (" + len + " แท่ง)", long]);
+  } else items.push(["BTC อยู่เหนือ EMA200 ของกรอบรายวัน", bUp], ["รูปแบบยาวตั้งแต่ 40 แท่ง (" + len + " แท่ง)", long]);
+  const q = items.filter((x) => x[1]).length, max = items.length;
+  const lv = CFG.strict && tf === "4h"
+    ? (q === 5 ? ["สูงมาก", "+4.08R", 57, 3] : q >= 3 ? ["กลาง", "+0.58R", 273, 2] : ["ต่ำ", "+0.10R", 75, 1])
+    : (tf === "4h" ? (q === 5 ? ["สูงมาก", "+3.07R", 90, 3] : q >= 3 ? ["กลาง", "+0.47R", 486, 2] : ["ต่ำ", "+0.04R", 109, 1])
+      : (q === 2 ? ["สูง", "+1.58R", 158, 3] : q === 1 ? ["กลาง", "+0.85R", 134, 2] : ["ต่ำ", "+0.53R (มีเพียง 21 ไม้)", 21, 1]));
+  return { vol, btc: br, ok: gate ? br !== null && br > 0 : true, items, q, max, lv };
+}
+const mark = (b) => (b ? "✓" : "✗");
+function qTag(f) { return "<span class='tag q" + f.lv[3] + "'>ความน่าเชื่อถือ " + f.q + "/" + f.max + " (" + f.lv[0] + ")</span>"; }
+function qBox(f) {
+  return "<div class='qbox'><b>ความน่าเชื่อถือ " + f.q + "/" + f.max + " (" + f.lv[0] + ")</b><br>" + f.items.map((x) => mark(x[1]) + " " + x[0]).join("<br>") + "<br>" +
+    (f.vol !== null ? "<span class='mut'>ข้อมูลเสริม: วอลุ่มแท่งทะลุ " + f.vol.toFixed(2) + " เท่าของค่าเฉลี่ย (ไม่นับคะแนน)</span><br>" : "") +
+    "<span class='mut'>ในผลทดสอบย้อนหลัง ไม้ระดับนี้กำไรเฉลี่ย " + f.lv[1] + " ต่อไม้ (" + f.lv[2] + " ไม้)</span></div>";
+}
+function whyNot(f) {
+  const a = [];
+  if (f.btc === null) a.push("ไม่มีข้อมูล BTC"); else if (!(f.btc > 0)) a.push("BTC 5 วัน " + f.btc.toFixed(1) + "%");
+  return a.join(", ");
+}
+async function klines(sym, tfk) {            // คืนเฉพาะแท่ง 4H ที่ปิดแล้ว เรียงเก่าไปใหม่
+  const now = Date.now(), tf = tfk, STEP = TF[tf].step; let rows = [];
+  if (SRC.base === "okx") {
+    let after = null;
+    for (let p = 0; p < 4; p++) {
+      const u = "https://www.okx.com/api/v5/market/" + (after ? "history-candles" : "candles") + "?instId=" + sym + "&bar=" + TF[tf].okx + "&limit=300" + (after ? "&after=" + after : "");
+      const part = (await getJSON(u)).data; if (!part || !part.length) break;
+      for (const r of part) if (r.length < 9 || r[8] === "1") rows.push([+r[0], +r[1], +r[2], +r[3], +r[4], +(r[7] || r[6] || 0)]);
+      after = part[part.length - 1][0]; if (part.length < 100) break;
+    }
+    rows = rows.filter((r) => r[0] + STEP <= now);
+  } else {
+    const k = await getJSON(SRC.base + "/api/v3/klines?symbol=" + sym + "&interval=" + tf + "&limit=1000");
+    rows = k.filter((r) => r[6] < now).map((r) => [+r[0], +r[1], +r[2], +r[3], +r[4], +r[7]]);
+  }
+  const seen = new Set(); rows = rows.filter((r) => !seen.has(r[0]) && seen.add(r[0])).sort((a, b) => a[0] - b[0]);
+  return { t: rows.map((r) => r[0]), o: rows.map((r) => r[1]), h: rows.map((r) => r[2]), l: rows.map((r) => r[3]), c: rows.map((r) => r[4]), v: rows.map((r) => r[5]) };
+}
+function plan(entry, stop, tf) {
+  const sl = (entry - stop) / entry, lev = Math.max(1, Math.min(Math.floor(CFG.maxLev), Math.floor(1 / (sl * 1.5 + 0.01)))), risk = CFG[RKEY[tf]];
+  const notional = Math.min(CFG.equity * risk / 100 / sl, CFG.equity * lev);
+  return { slPct: sl * 100, lev, notional, margin: notional / lev, riskAmt: notional * sl, liq: lev > 1 ? entry * (1 - 1 / lev + 0.005) : 0,
+    feeR: 2 * CFG.fee / 100 / sl, tight: sl < 0.005 };
+}
+
+function shapeName(res, sup, atr) {
+  if (!res || !sup || !(atr > 0)) return "";
+  const r = res[2] / atr, s = sup[2] / atr, fr = Math.abs(r) < 0.02, fs = Math.abs(s) < 0.02;
+  if (fr && fs) return "กรอบสี่เหลี่ยม";
+  if (fr && s > 0) return "สามเหลี่ยมขาขึ้น";
+  if (r < 0 && fs) return "สามเหลี่ยมขาลง";
+  if (r < 0 && s > 0) return "สามเหลี่ยมสมมาตร";
+  if (r < 0 && s < 0) return "ช่องขาลง";
+  if (r > 0 && s > 0) return "ช่องขาขึ้น";
+  return "ปากกว้าง";
+}
+
+async function scanTF(tf, syms, kl, prog) {
+  const R = { src: SRC.name, tf, n: syms.length, syms, fresh: [], hold: [], watch: [], trades: [], errs: [], short: [], skip: [], skipDiv: [], skipped: [], lastBar: 0, at: Date.now() };
+  R.strict = !!CFG.strict && tf === "4h"; R.early = !!CFG.early && !!TF[tf].sub; R.filt = !!CFG.filt && tf === "4h"; R.score = tf === "4h" || tf === "1d"; let btc = null;
+  if (R.filt || R.score) {
+    try { btc = await kl(SRC.base === "okx" ? "BTC-USDT" : "BTCUSDT", tf); btc.idx = new Map(btc.t.map((t, i) => [t, i])); btc.ema = emaArr(btc.c, 200); const m = btc.c.length - 1; if (m >= FN) R.btcNow = (btc.c[m] / btc.c[m - FN] - 1) * 100; }
+    catch (e) { btc = null; R.errs.push("BTC: ดึงข้อมูลสำหรับตัวกรองไม่ได้"); }
+  }
+  let done = 0, idx = 0;
+  const worker = async () => {
+    while (idx < syms.length) {
+      const s = syms[idx++];
+      try {
+        const d = await kl(s, tf), n = d.c.length;
+        if (n < TF[tf].min) { R.short.push(base(s)); continue; }
+        if (!d.c.every((v) => v > 0) || !d.h.every((v) => v > 0)) { R.errs.push(s + ": ข้อมูลราคาผิดรูปแบบ"); continue; }
+        if (Date.now() - d.t[n - 1] > 3 * TF[tf].step) { R.errs.push(s + ": ข้อมูลไม่อัปเดต"); continue; }
+        // กรอบที่เข้าด้วยแท่งกรอบเล็ก: จัดแท่งกรอบเล็กเข้าแท่งใหญ่ แท่งใหญ่ที่กำลังวิ่งเก็บใน tail
+        let sub = null, tail = null; const TT = TF[tf];
+        if (TT.sub && CFG.early) {
+          const sd = await kl(s, TT.sub), off = tf === "1w" ? 4 * 24 * H1 : 0, key = (ts) => Math.floor((ts - off) / TT.step) * TT.step + off, at = new Map(d.t.map((t, i) => [t, i])), nextT = d.t[n - 1] + TT.step;
+          sub = []; tail = { c: [], l: [], o: [], h: [], t: [], v: [], nd: TT.nd };
+          for (let k = 0; k < sd.t.length; k++) {
+            const b = key(sd.t[k]);
+            if (b === nextT) { tail.c.push(sd.c[k]); tail.l.push(sd.l[k]); tail.o.push(sd.o[k]); tail.h.push(sd.h[k]); tail.t.push(sd.t[k]); tail.v.push(sd.v[k]); }
+            else { const i = at.get(b); if (i !== undefined) { if (!sub[i]) sub[i] = { c: [], l: [] }; sub[i].c.push(sd.c[k]); sub[i].l.push(sd.l[k]); } }
+          }
+          for (let i = 0; i < sub.length; i++) if (sub[i] && sub[i].c.length !== TT.nd) sub[i] = undefined;
+          if (!tail.c.length) tail = null;
+        }
+        const w = d.c.slice(-TF[tf].flat); if (Math.max(...w) / Math.min(...w) - 1 < 0.03) { R.skipped.push(s); continue; }
+        const { trades, state } = runEngine(d.o, d.h, d.l, d.c, TF[tf].maxSL, TF[tf].skip || [], sub, tail, TF[tf].k || 3, CFG.strict && tf === "4h" ? 0 : 0.5, !!TF[tf].div);
+        if (state.skipLast) { if (state.skipLast.div) R.skipDiv.push(base(s)); else R.skip.push(base(s) + " (SL " + (state.skipLast.sl * 100).toFixed(0) + "%)"); }
+        R.lastBar = Math.max(R.lastBar, tail ? tail.t[tail.t.length - 1] + TF[TT.sub].step - TT.step : d.t[n - 1]);
+        if (state.pos) {      // เวลาที่เข้า และแท่งใหญ่ที่กำลังวิ่ง (กรณีเข้าในแท่งนั้น) สำหรับแสดงผล
+          const ss = sub ? TF[TT.sub].step : 0;
+          state.tIn = state.sub ? (state.et === n ? tail.t[state.eSub] + ss : d.t[state.et] + (state.eSub + 1) * ss) : d.t[state.et] + TT.step;
+          if (state.et === n) { d.t.push(d.t[n - 1] + TT.step); d.o.push(tail.o[0]); d.h.push(Math.max(...tail.h)); d.l.push(Math.min(...tail.l)); d.c.push(tail.c[tail.c.length - 1]); d.v.push(tail.v.reduce((p, q) => p + q, 0)); }
+        }
+        for (const x of trades) { const fx = R.score ? checks(d, x.et, btc, x.len, tf, R.filt) : null; R.trades.push({ f: fx ? fx.ok : true, q: fx ? fx.q + "/" + fx.max + " " + fx.lv[0] : null, sym: s, name: x.name, t0: d.t[x.et], t1: d.t[x.xt], bars: x.xt - x.et, why: x.why, entry: x.entry, exit: x.exit, risk: (x.entry - x.stop) / x.entry, R: (x.exit - x.entry) / (x.entry - x.stop) }); }
+        if (state.pos) (state.fresh ? R.fresh : R.hold).push({ sym: s, tf, d, st: state, f: R.score ? checks(d, state.et, btc, state.elen, tf, R.filt) : null });
+        else if (state.watch.length) {
+          let best = null;
+          for (const [ln, name, sup] of state.watch) {
+            const lv = ln[1] + ln[2] * (n - ln[0]), trig = lv + BRK * state.atr, dist = (trig / state.close - 1) * 100;
+            if (!best || dist < best.dist) best = { sym: s, tf, d, st: state, line: ln, sup, name, trig, sl: lv - BUF * state.atr, dist };
+          }
+          if (best) R.watch.push(best);
+        }
+      } catch (e) { R.errs.push(s + ": " + (e && e.message ? e.message : e)); }
+      finally { done++; prog(done); }
+    }
+  };
+  await Promise.all([0, 1, 2, 3, 4, 5].map(worker));
+  R.watch.sort((a, b) => a.dist - b.dist); R.hold.sort((a, b) => (b.st.close - b.st.entry) / (b.st.entry - b.st.stop) - (a.st.close - a.st.entry) / (a.st.entry - a.st.stop));
+  R.trades.sort((a, b) => a.t1 - b.t1); return R;
+}
+async function scan() {
+  if (BUSY) return; BUSY = true; $("#btnScan").disabled = true;
+  const st = (m) => { $("#status").textContent = m; };
+  try {
+    st("กำลังเชื่อมต่อแหล่งข้อมูล..."); await pickSource();
+    st("กำลังเลือกเหรียญ..."); const all = await topSymbols(300), cl = (v) => Math.max(1, Math.min(300, Math.floor(v)));
+    const lists = { "4h": all.slice(0, cl(CFG.nCoins)), "1d": all.slice(0, cl(CFG.nCoinsD)), "1w": all.slice(0, cl(CFG.nCoinsW)) };
+    const cache = new Map(), kl = (s, tf) => { const k = tf + "|" + s; if (!cache.has(k)) cache.set(k, klines(s, tf)); return cache.get(k); }, out = {};
+    for (const tf of TFS) out[tf] = await scanTF(tf, lists[tf], kl, (dn) => st("กำลังสแกนกรอบ " + TF[tf].label + " " + dn + "/" + lists[tf].length + " เหรียญ..."));
+    RES = out; RES.at = Date.now(); RES.src = SRC.name; DATA = new Map(); for (const [k, pr] of cache) { try { DATA.set(k, await pr); } catch (e) { /* เหรียญที่ดึงไม่ได้ */ } } journalUpdate(); DATA = new Map(); setView(); render();
+    st("สแกนล่าสุด " + tfmt(RES.at) + " • " + SRC.name + " • " + TFS.map((tf) => TF[tf].label + " " + out[tf].n).join(" / ") + " เหรียญ");
+  } catch (e) {
+    st("สแกนไม่สำเร็จ: " + (e && e.message ? e.message : e));
+    if (!RES.at) $("#scanOut").innerHTML = "<div class='warn'><b>ดึงราคาไม่ได้</b> ถ้าคุณเปิดไฟล์นี้จากหน้าแสดงตัวอย่างในแอป Claude หรือแอปแชตอื่น หน้านั้นไม่อนุญาตให้ต่ออินเทอร์เน็ต ให้ดาวน์โหลดไฟล์แล้วเปิดด้วย Chrome หรือเปิดผ่านลิงก์ GitHub Pages ถ้าเปิดใน Chrome แล้วยังไม่ได้ ให้กดสแกนอีกครั้ง หรือแคปหน้าจอส่งให้ Claude</div>";
+  } finally { BUSY = false; $("#btnScan").disabled = false; schedule(); }
+}
+function setView() { LAST = RES.at ? RES[CFG.tf === "all" ? "4h" : CFG.tf] : null; }
+// ไม้ที่ระบบถืออยู่จริงตามกติกา (ไม่รวมไม้ที่ไม่ผ่านตัวกรองตอนเข้า)
+function positions() { const a = []; if (RES.at) for (const tf of TFS) for (const x of RES[tf].fresh.concat(RES[tf].hold)) if (!x.f || x.f.ok) a.push(x); return a; }
+function portfolio() {
+  const a = positions(); let notional = 0, risk = 0; const by = {};
+  for (const x of a) { const p = plan(x.st.entry, x.st.stop, x.tf); notional += p.notional; risk += p.riskAmt; by[x.tf] = (by[x.tf] || 0) + 1; }
+  return { n: a.length, by, notional, risk, expPct: notional / CFG.equity * 100, riskPct: risk / CFG.equity * 100 };
+}
+// สมุดบันทึก: จดสัญญาณที่แอปแสดงและผลเมื่อระบบออก เก็บในเบราว์เซอร์เครื่องนี้
+let DATA = new Map();      // ข้อมูลแท่งเทียนของการสแกนล่าสุด (ใช้ถ่ายรูปไม้ที่เพิ่งปิด)
+function snapOf(d, j, tExit) {
+  if (!d) return null; const ix = new Map(d.t.map((t, i) => [t, i])), ei = ix.get(j.tBar), xi = ix.get(tExit); if (ei === undefined || xi === undefined) return null;
+  const end = Math.min(d.t.length, xi + 9), l0 = j.ln ? ix.get(j.ln.t0) : undefined, st = Math.max(0, end - 260, Math.min(l0 !== undefined ? l0 - 6 : ei - 40, ei - 40, end - 110)), r = (v) => +v.toPrecision(7);
+  const cut = (a) => a.slice(st, end).map(r), ln = (q) => { if (!q) return null; const i0 = ix.get(q.t0); return i0 === undefined ? null : { l: [i0 - st, q.y0, q.sl, 0], p: q.p.map(([t, v]) => [ix.get(t), v]).filter((e) => e[0] !== undefined && e[0] >= st).map(([i, v]) => [i - st, v]) }; };
+  return { t: d.t.slice(st, end), o: cut(d.o), h: cut(d.h), l: cut(d.l), c: cut(d.c), ei: ei - st, xi: xi - st, ln: ln(j.ln), sp: ln(j.sp) };
+}
+function journalUpdate() {
+  const at = RES.at;
+  for (const tf of TFS) {
+    const R = RES[tf], live = new Set();
+    for (const x of R.fresh.concat(R.hold)) {
+      if (x.f && !x.f.ok) continue; const s = x.st, id = tf + "|" + x.sym + "|" + x.d.t[s.et]; live.add(id);
+      let j = JR.find((e) => e.id === id);
+      if (!j) { j = { id, tf, sym: x.sym, name: s.name, tBar: x.d.t[s.et], tIn: s.tIn, entry: s.entry, stop: s.stop, q: x.f ? x.f.q + "/" + x.f.max : null, seen: at, live: R.fresh.indexOf(x) >= 0, open: true }; JR.push(j); }
+      if (!j.ln && s.line) {      // เก็บเส้นและจุดสัมผัสไว้วาดรูปตอนไม้ปิด (อ้างเวลาแทนลำดับแท่ง เพราะหน้าต่างข้อมูลเลื่อนทุกครั้ง)
+        const T = x.d.t, la = (ln, i) => ln[1] + ln[2] * (i - ln[0]), pk = (ln, P) => P.filter(([i, v]) => i >= ln[0] && i <= s.et && Math.abs(v - la(ln, i)) <= TOL * s.atr).map(([i, v]) => [T[i], v]);
+        const mk = (ln, P) => ({ t0: T[Math.max(0, ln[0])], y0: la(ln, Math.max(0, ln[0])), sl: ln[2], p: pk(ln, P) });
+        j.ln = mk(s.line, s.H); if (s.esup) j.sp = mk(s.esup, s.L);
+      }
+      j.last = s.close; j.lastAt = at; j.miss = false;
+    }
+    for (const j of JR) if (j.open && j.tf === tf && !live.has(j.id)) {
+      const t = R.trades.find((x) => x.sym === j.sym && x.t0 === j.tBar);
+      if (t) { j.open = false; j.exit = t.exit; j.tOut = t.t1 + TF[tf].step; j.why = t.why; j.R = t.R - 2 * CFG.fee / 100 / t.risk; j.closedAt = at; j.snap = snapOf(DATA.get(tf + "|" + j.sym), j, t.t1); }
+      else if (R.syms.indexOf(j.sym) >= 0) j.miss = true;
+    }
+  }
+  saveJ();
+}
+
+function exitList(s) {
+  return "<ul><li>ราคาแตะ SL " + fnum(s.stop) + "</li><li>Lower Low: จุดต่ำใหม่ที่ยืนยันแล้ว ต่ำกว่า " + fnum(s.psl) + "</li><li>Lower High: จุดสูงใหม่ที่ยืนยันแล้ว ต่ำกว่า " + fnum(s.psh) +
+    "</li><li>RSI divergence: จุดสูงใหม่สูงกว่า " + fnum(s.psh) + " แต่ RSI ต่ำกว่า " + s.pshRsi.toFixed(1) + "</li></ul>";
+}
+function tags(touch, sup, name) { return (name ? "<span class='tag pat'>" + esc(patName(name)) + "</span>" : "") + "<span class='tag'>แนวต้านแตะ " + touch + " จุด</span>" + (sup ? "<span class='tag'>แนวรับแตะ " + sup[3] + " จุด</span>" : ""); }
+const patOK = (name) => CFG.pat === "all" || CFG.pat === name;
+const sgn = (v, k = 1) => (v >= 0 ? "+" : "") + v.toFixed(k);
+const tfTag = (tf) => "<span class='tag tf'>" + TF[tf].label + "</span>";
+const kv = (k, v, s) => "<div class='kv'><div class='k'>" + k + "</div><div class='v'>" + v + "</div>" + (s ? "<div class='s'>" + s + "</div>" : "") + "</div>";
+let CH = new Map(), CID = 0;
+function cv(o) { const id = "cv" + (CID++); CH.set(id, o); return "<canvas id='" + id + "' class='chart'></canvas>"; }
+function drawVisible() { for (const [id, o] of CH) { const el = document.getElementById(id); if (el && !el.dataset.ok && el.clientWidth > 0) { drawChart(el, o); el.dataset.ok = "1"; } } }
+function mount(sel, html) { const el = $(sel); el.innerHTML = html; el.querySelectorAll("details").forEach((d) => d.addEventListener("toggle", drawVisible)); drawVisible(); }
+function subOf(tf) { return CFG.early && TF[tf].sub ? TF[tf].sub : null; }
+function freshCard(x, port) {
+  const s = x.st, tf = x.tf, sb = s.sub ? TF[TF[tf].sub].label : "", p = plan(s.entry, s.stop, tf), w = [];
+  if (p.slPct > 10) w.push("แท่งที่ทะลุปิดไกลจากเส้นมาก ระยะ SL กว้างถึง " + p.slPct.toFixed(0) + "% ไม้แบบนี้เข้าช้าไปแล้ว ควรข้าม");
+  if (p.tight) w.push("SL แคบกว่า 0.5% ของราคา ค่าธรรมเนียมจะกินกำไรมาก ผลทดสอบของไม้แบบนี้ไม่ดี ควรข้าม");
+  if (port && port.n > CFG.maxPos) w.push("ระบบถืออยู่ " + port.n + " ไม้ เกินเพดาน " + CFG.maxPos + " ไม้ที่คุณตั้งไว้ ถ้าถือครบแล้วควรข้ามไม้นี้");
+  if (port && port.expPct > CFG.maxExp) w.push("มูลค่ารวมของทุกไม้อยู่ที่ " + port.expPct.toFixed(0) + "% ของทุน เกินเพดาน " + CFG.maxExp + "% ที่คุณตั้งไว้");
+  return "<div class='card buy'><div class='top'><span class='sym'>" + esc(base(x.sym)) + "</span>" + tfTag(tf) + (x.f ? qTag(x.f) : "") + "</div>" +
+    "<div class='grid'>" + kv("ราคาเข้า", fnum(s.entry)) + kv("ตัดขาดทุน (SL)", fnum(s.stop), "-" + p.slPct.toFixed(2) + "%") + kv("ขนาดไม้", money(p.notional), p.lev + "x • วาง " + money(p.margin)) + "</div>" +
+    "<div class='mut'>" + esc(PAT[s.name] || s.name) + " • ถ้าโดน SL เสีย " + money(p.riskAmt) + " USDT (" + (p.riskAmt / CFG.equity * 100).toFixed(2) + "% ของทุน)</div>" +
+    w.map((t) => "<div class='warn'>" + t + "</div>").join("") + cv({ d: x.d, st: s, line: s.line, sup: s.esup, entry: s.entry, stop: s.stop }) +
+    "<details><summary>รายละเอียดและจุดออก</summary>" + tags(s.touch, s.esup, s.name) +
+    "<div class='ok'>ผ่านครบทุกเงื่อนไข: แท่ง" + (sb ? " " + sb + " " : "") + "ล่าสุดปิดทะลุเส้นแนวต้าน" + (sb ? "ของรูปแบบ " + TF[tf].label : "") + (tf === "4h" && CFG.filt && x.f && x.f.btc !== null ? " • BTC 5 วัน " + sgn(x.f.btc) + "%" : "") + "</div>" + (x.f ? qBox(x.f) : "") +
+    "<table><tr><td>Leverage แนะนำ (isolated)</td><td><b>" + p.lev + "x</b></td></tr><tr><td>ราคา liquidation โดยประมาณ</td><td>" + (p.liq ? fnum(p.liq) : "ไม่มี (1x)") + "</td></tr>" +
+    "<tr><td>ขนาดไม้ (notional)</td><td>" + money(p.notional) + " USDT</td></tr><tr><td>margin ที่วาง</td><td>" + money(p.margin) + " USDT</td></tr>" +
+    "<tr><td>ค่าธรรมเนียมไปกลับ</td><td>" + p.feeR.toFixed(2) + "R</td></tr></table>" +
+    "<div class='mut'>ราคาเข้าคือราคาปิดของแท่งสัญญาณ ถ้าราคาตอนนี้วิ่งไปไกลแล้ว ระยะ SL จริงจะกว้างกว่านี้</div><div class='sub'>จุดออก (เกิดข้อใดก่อน)</div>" + exitList(s) + "</details></div>";
+}
+function holdWarn(x) {
+  const s = x.st, w = [];
+  if (s.slHit) w.push("ราคาแตะ SL แล้วในแท่ง " + TF[x.tf].label + " ที่กำลังวิ่ง ไม้นี้ถือว่าจบด้วย SL");
+  if (x.tf === "4h" && s.n - 1 > s.et && (x.d.c[s.et + 1] - s.entry) / (s.entry - s.stop) < -0.3) w.push("แท่งแรกหลังเข้าปิดติดลบเกิน 0.3R ในผลทดสอบย้อนหลัง ไม้แบบนี้ชนะเพียง 8% และจบเฉลี่ยราว -0.7R");
+  return w;
+}
+function holdCard(x) {
+  const s = x.st, tf = x.tf, r = (s.close - s.entry) / (s.entry - s.stop), pc = (s.close / s.entry - 1) * 100, sb = s.sub ? TF[TF[tf].sub].label : "";
+  return "<div class='card hold'><div class='top'><span class='sym'>" + esc(base(x.sym)) + "</span>" + tfTag(tf) + (x.f && !x.f.ok ? "<span class='tag'>ไม่ผ่านตัวกรองตอนเข้า</span>" : "") +
+    "<span class='res " + (r >= 0 ? "ok" : "bad") + "'>" + sgn(pc, 2) + "% (" + sgn(r, 2) + "R)</span></div>" +
+    "<div class='grid'>" + kv("เข้าที่", fnum(s.entry)) + kv("ล่าสุด", fnum(s.close)) + kv("ตัดขาดทุน (SL)", fnum(s.stop)) + "</div>" + holdWarn(x).map((t) => "<div class='warn'>" + t + "</div>").join("") +
+    "<details><summary>กราฟ จุดออก และรายละเอียด</summary><span class='tag'>เข้า " + tfmt(s.tIn) + (sb ? " (แท่ง " + sb + ")" : "") + "</span><span class='tag'>ถือ " + Math.max(0, s.n - 1 - s.et) + " แท่ง</span>" + (x.f && x.f.ok ? qTag(x.f) : "") + tags(s.touch, s.esup, s.name) +
+    "<div class='sub'>จุดออก (เกิดข้อใดก่อน)</div>" + exitList(s) + cv({ d: x.d, st: s, line: s.line, sup: s.esup, entry: s.entry, stop: s.stop }) + "</details></div>";
+}
+function watchRow(w, withTf) { return "<tr><td>" + esc(base(w.sym)) + "</td>" + (withTf ? "<td>" + TF[w.tf].label + "</td>" : "") + "<td>" + esc(PAT[w.name] || w.name) + "</td><td>" + fnum(w.trig) + "</td><td>" + sgn(w.dist, 2) + "%</td>" + (withTf ? "" : "<td>" + fnum(w.sl) + "</td>") + "</tr>"; }
+function portBox(P) {
+  const over = P.n > CFG.maxPos || P.expPct > CFG.maxExp;
+  return "<div class='card'><div class='sub' style='margin-top:0'>ถ้าเข้าทุกไม้ตามระบบ ตอนนี้ถืออยู่</div><div class='grid'>" +
+    kv("จำนวนไม้", P.n + " <span class='of'>/ " + CFG.maxPos + "</span>", TFS.map((tf) => TF[tf].label + " " + (P.by[tf] || 0)).join(" • ")) +
+    kv("มูลค่ารวม", P.expPct.toFixed(0) + "% <span class='of'>/ " + CFG.maxExp + "%</span>", money(P.notional) + " USDT") +
+    kv("เสียถ้าโดน SL ทุกไม้", P.riskPct.toFixed(2) + "%", money(P.risk) + " USDT") + "</div>" +
+    (over ? "<div class='warn'>เกินเพดานที่คุณตั้งไว้ เหรียญมักลงพร้อมกัน ควรงดเปิดไม้ใหม่จนกว่าจะมีไม้ปิด</div>" : "") + "</div>";
+}
+function renderAll() {
+  const H = [], P = portfolio(), fresh = [], hold = [], watch = [];
+  for (const tf of TFS) { const R = RES[tf]; for (const x of R.fresh) if (!x.f || x.f.ok) fresh.push(x); for (const x of R.hold) if (!x.f || x.f.ok) hold.push(x); for (const w of R.watch) watch.push(w); }
+  fresh.sort((a, b) => (b.f ? b.f.lv[3] : 0) - (a.f ? a.f.lv[3] : 0));
+  const b4 = RES["4h"].btcNow;
+  H.push("<div class='mut'>ทุน " + money(CFG.equity) + " USDT • ความเสี่ยงต่อไม้ " + TFS.map((tf) => TF[tf].label + " " + CFG[RKEY[tf]].toFixed(2) + "%").join(", ") + "</div>");
+  if (CFG.filt) H.push("<div class='" + (b4 > 0 ? "mut" : "warn") + "'>ตัวกรอง BTC (กรอบ 4H): 5 วันล่าสุด " + (b4 === undefined ? "ไม่มีข้อมูล" : sgn(b4) + "% " + (b4 > 0 ? "(ผ่าน)" : "(ไม่ผ่าน: กรอบ 4H จะไม่มีสัญญาณเข้าใหม่)")) + "</div>");
+  H.push("<h2>ต้องทำตอนนี้</h2>");
+  const closed = JR.filter((j) => !j.open && j.closedAt === RES.at);
+  if (!fresh.length && !closed.length) H.push("<div class='card'><b>ไม่มีอะไรต้องทำ</b><div class='mut'>แท่งล่าสุดของทุกกรอบเวลาไม่มีสัญญาณเข้าใหม่ และไม่มีไม้ที่ระบบเพิ่งออก</div></div>");
+  if (fresh.length) H.push("<div class='sub'>เข้าใหม่ " + fresh.length + " ไม้</div>" + fresh.map((x) => freshCard(x, P)).join(""));
+  if (closed.length) H.push("<div class='sub'>ระบบออกแล้ว " + closed.length + " ไม้ (ถ้าถืออยู่ให้ปิด)</div><div class='card'><table><tr><th>เหรียญ</th><th>กรอบ</th><th>ออกเพราะ</th><th>ผล</th></tr>" +
+    closed.map((j) => "<tr><td>" + esc(base(j.sym)) + "</td><td>" + TF[j.tf].label + "</td><td>" + esc(j.why) + "</td><td class='" + (j.R > 0 ? "ok" : "bad") + "'>" + sgn(j.R, 2) + "R</td></tr>").join("") + "</table></div>");
+  H.push("<h2>พอร์ตตามระบบ</h2>" + portBox(P));
+  if (hold.length) {
+    hold.sort((a, b) => (b.st.close - b.st.entry) / (b.st.entry - b.st.stop) - (a.st.close - a.st.entry) / (a.st.entry - a.st.stop));
+    H.push("<div class='card'><div class='scroll'><table><tr><th>ถืออยู่</th><th>กรอบ</th><th>ผลตอนนี้</th><th>SL</th></tr>" + hold.map((x) => { const s = x.st, r = (s.close - s.entry) / (s.entry - s.stop), a = holdWarn(x).length;
+      return "<tr><td>" + (a ? "⚠ " : "") + esc(base(x.sym)) + "</td><td>" + TF[x.tf].label + "</td><td class='" + (r >= 0 ? "ok" : "bad") + "'>" + sgn((s.close / s.entry - 1) * 100) + "% (" + sgn(r, 1) + "R)</td><td>" + fnum(s.stop) + "</td></tr>"; }).join("") +
+      "</table></div><div class='mut'>กดปุ่มกรอบเวลาด้านบนเพื่อดูกราฟและจุดออกของแต่ละไม้ • ⚠ = มีคำเตือน</div></div>");
+  }
+  watch.sort((a, b) => a.dist - b.dist); const near = watch.filter((w) => w.dist <= 3).slice(0, 8);
+  H.push("<h2>ใกล้ทะลุ (ห่างไม่เกิน 3%)</h2>");
+  if (near.length) H.push("<div class='card'><div class='scroll'><table><tr><th>เหรียญ</th><th>กรอบ</th><th>รูปแบบ</th><th>ต้องปิดเหนือ</th><th>ห่าง</th></tr>" + near.map((w) => watchRow(w, true)).join("") +
+    "</table></div><div class='mut'>ต้องรอแท่งปิด ราคาแตะระหว่างแท่งยังไม่นับ • เฝ้าดูทั้งหมด " + watch.length + " รูปแบบ ดูครบได้ในแต่ละกรอบเวลา</div></div>");
+  else H.push("<div class='mut'>ยังไม่มีรูปแบบที่ใกล้ทะลุ (เฝ้าดูอยู่ " + watch.length + " รูปแบบ)</div>");
+  const errs = [].concat(...TFS.map((tf) => RES[tf].errs.map((e) => TF[tf].label + " " + e))); if (errs.length) H.push("<div class='warn'>ดึงข้อมูลไม่ได้: " + esc(errs.slice(0, 8).join("; ")) + "</div>");
+  mount("#scanOut", H.join(""));
+}
+function renderTF(tf) {
+  const R0 = RES[tf], H = [], T_ = TF[tf], sb = subOf(tf), P = portfolio();
+  const R = Object.assign({}, R0, { fresh: R0.fresh.filter((x) => patOK(x.st.name)), hold: R0.hold.filter((x) => patOK(x.st.name)), watch: R0.watch.filter((x) => patOK(x.name)) });
+  if (T_.note) H.push("<div class='warn'>" + T_.note + "</div>");
+  if (tf === "4h" && R.n > 20) H.push("<div class='warn'>ผลทดสอบย้อนหลังของกรอบ 4H ดีที่สุดที่ 20 เหรียญแรก เหรียญอันดับ 21 ลงไปเพิ่มกำไรน้อยแต่ขาดทุนสูงสุดลึกขึ้นมาก</div>");
+  if (tf === "1d" && R.n > 100) H.push("<div class='warn'>ผลทดสอบย้อนหลังของกรอบ 1D ใช้ 100 เหรียญแรก เหรียญที่เล็กกว่านั้นให้ผลแย่ลง</div>");
+  if (tf === "1w" && R.n !== NW) H.push("<div class='warn'>ผลทดสอบย้อนหลังของกรอบ 1W ใช้ 60 เหรียญ และมีเพียง 22 ไม้ จึงยังบอกไม่ได้ว่าจำนวนเหรียญเท่าไหร่ดีกว่า</div>");
+  const rk = CFG[RKEY[tf]]; if (rk > T_.risk + 1e-9) H.push("<div class='warn'>คุณตั้งความเสี่ยงกรอบ " + T_.label + " ไว้ " + rk.toFixed(2) + "% ต่อไม้ สูงกว่าค่าที่ใช้ในผลทดสอบ (" + T_.risk.toFixed(2) + "%) ขาดทุนสูงสุดของพอร์ตจะลึกขึ้นตามสัดส่วน</div>");
+  H.push("<div class='mut'>แท่ง " + (sb ? TF[sb].label : T_.label) + " ล่าสุดปิดเมื่อ " + (R.lastBar ? tfmt(R.lastBar + T_.step) : "-") + " • " + R.n + " เหรียญ • เสี่ยง " + rk.toFixed(2) + "% ต่อไม้" + (CFG.pat !== "all" ? " • แสดงเฉพาะ " + esc(PAT[CFG.pat]) : "") + "</div>");
+  const rej = R.filt ? R.fresh.filter((x) => !x.f.ok) : []; if (R.filt) R.fresh = R.fresh.filter((x) => x.f.ok);
+  if (R.score) R.fresh.sort((a, b) => b.f.q - a.f.q);
+  if (R.filt) H.push("<div class='" + (R.btcNow > 0 ? "mut" : "warn") + "'>ตัวกรอง BTC: 5 วันล่าสุด " + (R.btcNow === undefined ? "ไม่มีข้อมูล" : sgn(R.btcNow) + "% " + (R.btcNow > 0 ? "(ผ่าน)" : "(ไม่ผ่าน: สัญญาณที่ทะลุตอนนี้จะไม่ถูกแนะนำ)")) + "</div>");
+  H.push("<h2>1. สัญญาณเข้าใหม่ (" + R.fresh.length + ")</h2>");
+  if (!R.fresh.length) H.push("<div class='mut'>แท่ง " + T_.label + " ล่าสุดไม่มีเหรียญที่เข้าเงื่อนไขครบ</div>");
+  for (const x of R.fresh) H.push(freshCard(x, P));
+  if (rej.length) H.push("<div class='card'><div class='sub' style='margin-top:0'>ทะลุแล้วแต่ไม่ผ่านตัวกรอง (" + rej.length + ") ไม่แนะนำให้เข้า</div><div class='scroll'><table><tr><th>เหรียญ</th><th>รูปแบบ</th><th>ไม่ผ่านเพราะ</th></tr>" +
+    rej.map((x) => "<tr><td>" + esc(base(x.sym)) + "</td><td>" + esc(PAT[x.st.name] || x.st.name) + "</td><td>" + esc(whyNot(x.f)) + "</td></tr>").join("") +
+    "</table></div><div class='mut'>ในผลทดสอบย้อนหลัง ไม้ที่ทะลุตอน BTC 5 วันติดลบ มีกำไรคาดหวังใกล้ศูนย์ในทุกชุดข้อมูลที่ทดสอบ</div></div>");
+  if (R.skip && R.skip.length) H.push("<div class='mut'>ทะลุแล้วแต่ไม่นับ เพราะแท่งปิดไกลเส้นจนระยะ SL กว้างเกิน " + (T_.maxSL * 100).toFixed(0) + "%: " + esc(R.skip.join(", ")) + "</div>");
+  if (R.skipDiv && R.skipDiv.length) H.push("<div class='mut'>ทะลุแล้วแต่ไม่นับ เพราะ RSI ขัดแย้งกับราคาตอนทะลุ: " + esc(R.skipDiv.join(", ")) + "</div>");
+  H.push("<h2>2. เข้าไปแล้ว ยังถืออยู่ (" + R.hold.length + ")</h2>");
+  if (R.hold.length) H.push("<div class='mut'>ไม่ใช่จุดเข้าใหม่ เป็นไม้ที่กติกาเข้าไปแล้ว แสดงไว้เพื่อติดตามจุดออก</div>"); else H.push("<div class='mut'>ไม่มีไม้ที่ถืออยู่ในกรอบนี้</div>");
+  for (const x of R.hold) H.push(holdCard(x));
+  H.push("<h2>3. เฝ้าดู: รอแท่ง" + (sb ? " " + TF[sb].label + " " : "") + "ปิดทะลุ (" + R.watch.length + ")</h2>");
+  if (R.watch.length) {
+    H.push("<div class='card'><div class='scroll'><table><tr><th>เหรียญ</th><th>รูปแบบ</th><th>ต้องปิดเหนือ</th><th>ห่าง</th><th>SL ถ้าทะลุ</th></tr>" + R.watch.map((w) => watchRow(w, false)).join("") +
+      "</table></div><div class='mut'>ระดับ \"ต้องปิดเหนือ\" คิดสำหรับแท่งถัดไป เส้นเอียงจึงเปลี่ยนทุกแท่ง • ต้องรอ<b>แท่งปิด</b> ราคาแตะระหว่างแท่งยังไม่นับ • เรียงจากใกล้ทะลุที่สุด</div></div>");
+    for (const w of R.watch.slice(0, SHOWALL ? 999 : 8)) H.push("<div class='card watch'><div class='top'><span class='sym'>" + esc(base(w.sym)) + "</span><span class='tag'>ห่าง " + sgn(w.dist, 2) + "%</span><span class='tag pat'>" + esc(PAT[w.name] || w.name) + "</span></div>" +
+      "<details><summary>ดูกราฟ</summary>" + tags(w.line[3], w.sup, "") + cv({ d: w.d, st: w.st, line: w.line, sup: w.sup, trigger: w.trig, stop: w.sl }) + "</details></div>");
+    if (R.watch.length > 8) H.push("<button class='btn2' onclick='SHOWALL=!SHOWALL;render()'>" + (SHOWALL ? "แสดงแค่ 8 ตัวที่ใกล้สุด" : "แสดงครบทั้ง " + R.watch.length + " ตัว") + "</button>");
+  } else H.push("<div class='mut'>ยังไม่มีเหรียญที่กำลังก่อรูปแบบ</div>");
+  if (R.short && R.short.length) H.push("<div class='mut'>ข้ามเพราะเหรียญใหม่ ข้อมูลยังไม่พอสำหรับกรอบ " + T_.label + ": " + esc(R.short.join(", ")) + "</div>");
+  if (R.skipped.length) H.push("<div class='mut'>ข้ามเพราะราคาแทบไม่ขยับ (stablecoin): " + esc(R.skipped.map(base).join(", ")) + "</div>");
+  if (R.errs.length) H.push("<div class='warn'>ดึงข้อมูลไม่ได้: " + esc(R.errs.slice(0, 8).join("; ")) + "</div>");
+  mount("#scanOut", H.join(""));
+}
+function render() { if (!RES.at) return; CH = new Map(); CID = 0; setView(); if (CFG.tf === "all") renderAll(); else renderTF(CFG.tf); renderStats(); renderJournal(); }
+const REF = { "4h": [36, 0.98], "1d": [35, 1.20], "1w": [27, 1.16] };     // ผลทดสอบย้อนหลัง: อัตราชนะ %, กำไรเฉลี่ยต่อไม้ (R)
+function renderJournal() {
+  const H = ["<h2>สมุดบันทึกผลจริง</h2><div class='mut'>แอปจดทุกสัญญาณที่แสดงและผลเมื่อระบบออกให้เอง ใช้ดูว่าของจริงตรงกับผลทดสอบย้อนหลังหรือไม่ • นับเฉพาะสัญญาณที่แอปเห็นตอนเข้าใหม่ • เก็บในเบราว์เซอร์เครื่องนี้ ถ้าล้างข้อมูลเบราว์เซอร์หรือเปลี่ยนไฟล์แอปไปเปิดจากที่อื่น บันทึกจะหาย</div>"];
+  const live = JR.filter((j) => j.live), cl = live.filter((j) => !j.open), sum = (a) => a.reduce((p, c) => p + c, 0);
+  const row = (lbl, a, ref) => { const c = a.filter((j) => !j.open), w = c.filter((j) => j.R > 0).length, t = sum(c.map((j) => j.R));
+    return "<tr><td>" + lbl + "</td><td>" + a.length + "</td><td>" + c.length + "</td><td>" + (c.length ? (w / c.length * 100).toFixed(0) + "%" : "-") + "</td><td class='" + (t >= 0 ? "ok" : "bad") + "'>" + (c.length ? sgn(t / c.length, 2) + "R" : "-") + "</td><td class='mut'>" + (ref ? ref[0] + "% / +" + ref[1].toFixed(2) + "R" : "") + "</td></tr>"; };
+  H.push("<div class='card'><div class='scroll'><table><tr><th>กรอบ</th><th>สัญญาณ</th><th>ปิดแล้ว</th><th>ชนะ</th><th>เฉลี่ยต่อไม้</th><th>ผลทดสอบ</th></tr>" + TFS.map((tf) => row(TF[tf].label, live.filter((j) => j.tf === tf), REF[tf])).join("") + row("<b>รวม</b>", live, null) +
+    "</table></div><div class='mut'>ผลรวมที่ปิดแล้ว " + (cl.length ? sgn(sum(cl.map((j) => j.R)), 1) + "R" : "-") + " หลังหักค่าธรรมเนียม • R = จำนวนเงินที่เสี่ยงต่อไม้</div></div>");
+  H.push("<div class='warn'>" + (cl.length < 30 ? "ตอนนี้มีไม้ที่ปิดแล้ว " + cl.length + " ไม้ ต้องมีราว 30 ไม้ขึ้นไปจึงเริ่มเทียบกับผลทดสอบได้ " : "") + "ระบบนี้ชนะราว 1 ใน 3 และเคยแพ้ติดกัน 17 ไม้ในผลทดสอบ ช่วงสั้นๆ ที่ขาดทุนจึงยังไม่ได้แปลว่าระบบพัง แต่ถ้าครบ 50 ไม้แล้วกำไรเฉลี่ยยังติดลบ ควรหยุดใช้</div>");
+  const op = JR.filter((j) => j.open).sort((a, b) => b.tIn - a.tIn), dn = JR.filter((j) => !j.open).sort((a, b) => b.tOut - a.tOut), late = "<span class='mut'> (เห็นหลังเข้า)</span>";
+  H.push("<h2>ยังเปิดอยู่ (" + op.length + ")</h2>");
+  if (op.length) H.push("<div class='card'><div class='scroll'><table><tr><th>เหรียญ</th><th>กรอบ</th><th>เข้าเมื่อ</th><th>ราคาเข้า</th><th>ผลตอนนี้</th></tr>" + op.map((j) => { const r = (j.last - j.entry) / (j.entry - j.stop);
+    return "<tr><td>" + esc(base(j.sym)) + (j.live ? "" : late) + "</td><td>" + TF[j.tf].label + "</td><td>" + tfmt(j.tIn) + "</td><td>" + fnum(j.entry) + "</td><td class='" + (r >= 0 ? "ok" : "bad") + "'>" + (j.miss ? "ไม่พบในการสแกนล่าสุด" : sgn(r, 2) + "R") + "</td></tr>"; }).join("") + "</table></div></div>");
+  else H.push("<div class='mut'>ยังไม่มีไม้ที่เปิดอยู่</div>");
+  H.push("<h2>ปิดแล้ว (" + dn.length + ")</h2>");
+  if (dn.length) H.push("<div class='card'><div class='scroll'><table><tr><th>เหรียญ</th><th>กรอบ</th><th>ออกเมื่อ</th><th>ออกเพราะ</th><th>ผล</th></tr>" + dn.slice(0, 200).map((j) =>
+    "<tr><td>" + esc(base(j.sym)) + (j.live ? "" : late) + "</td><td>" + TF[j.tf].label + "</td><td>" + tfmt(j.tOut) + "</td><td>" + esc(j.why) + "</td><td class='" + (j.R > 0 ? "ok" : "bad") + "'>" + sgn(j.R, 2) + "R</td></tr>").join("") + "</table></div></div>");
+  else H.push("<div class='mut'>ยังไม่มีไม้ที่ปิด</div>");
+  const pics = dn.filter((j) => j.snap);
+  if (dn.length) H.push("<h2>รูปไม้ที่ปิดแล้ว (" + pics.length + ")</h2><div class='mut'><span style='color:var(--res)'>━</span> เส้นแนวต้านที่ทะลุ • <span style='color:var(--sup)'>━</span> เส้นแนวรับ • ○ จุดที่ราคาแตะเส้น • <span style='color:var(--hold)'>▲</span> จุดเข้า • <span style='color:var(--up)'>▼</span><span style='color:var(--dn)'>▼</span> จุดออก (เขียวกำไร แดงขาดทุน) • เส้นประน้ำเงิน ราคาเข้า • เส้นประแดง SL</div>");
+  if (dn.length && !pics.length) H.push("<div class='mut'>ยังไม่มีรูป รูปจะถูกเก็บเมื่อระบบออกจากไม้ที่แอปเห็นตั้งแต่ตอนถืออยู่</div>");
+  for (const j of pics.slice(0, JPIC)) H.push("<div class='card " + (j.R > 0 ? "buy" : "lose") + "'><div class='top'><span class='sym'>" + esc(base(j.sym)) + "</span>" + tfTag(j.tf) + (j.live ? "" : "<span class='tag'>เห็นหลังเข้า</span>") + "<span class='res " + (j.R > 0 ? "ok" : "bad") + "'>" + sgn((j.exit / j.entry - 1) * 100, 2) + "% (" + sgn(j.R, 2) + "R)</span></div>" +
+    "<div class='mut'>" + esc(PAT[j.name] || j.name) + " • เข้า " + tfmt(j.tIn) + " ที่ " + fnum(j.entry) + " • ออก " + tfmt(j.tOut) + " ที่ " + fnum(j.exit) + " • ออกเพราะ " + esc(j.why) + (j.q ? " • คะแนน " + j.q : "") + "</div>" +
+    cv({ d: j.snap, bars: j.snap.c.length, st: { atr: Infinity, H: j.snap.ln ? j.snap.ln.p : [], L: j.snap.sp ? j.snap.sp.p : [], pos: true, et: j.snap.ei }, line: j.snap.ln ? j.snap.ln.l : null, sup: j.snap.sp ? j.snap.sp.l : null, lineEnd: j.snap.ei + 1, entry: j.entry, stop: j.stop, xi: j.snap.xi, exit: j.exit, win: j.R > 0 }) + "</div>");
+  if (pics.length > JPIC) H.push("<button class='btn2' id='btnMoreJ'>ดูรูปเพิ่มอีก (เหลือ " + (pics.length - JPIC) + ")</button>");
+  H.push("<div class='mut'>\"เห็นหลังเข้า\" คือไม้ที่ระบบถืออยู่ก่อนแอปจะเริ่มจด จึงไม่นับในตารางเทียบผลด้านบน</div><button class='btn2' id='btnClrJ'>ล้างสมุดบันทึกทั้งหมด</button>");
+  $("#jrOut").innerHTML = H.join(""); drawVisible(); const m = $("#btnMoreJ"); if (m) m.addEventListener("click", () => { JPIC += 10; renderJournal(); }); const b = $("#btnClrJ"); if (b) b.addEventListener("click", () => { if (confirm("ลบบันทึกทั้งหมด " + JR.length + " รายการ? ลบแล้วกู้คืนไม่ได้")) { JR = []; saveJ(); renderJournal(); } });
+}
+
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function drawChart(cvs, o) {
+  const W = cvs.clientWidth || 340, Hh = Math.round(W * 0.66), dpr = window.devicePixelRatio || 1; cvs.width = W * dpr; cvs.height = Hh * dpr; cvs.style.height = Hh + "px";
+  const g = cvs.getContext("2d"); g.scale(dpr, dpr); const d = o.d, n = d.c.length, BARS = o.bars || 125, s = Math.max(0, n - BARS), padL = 6, padR = 62, padT = 8, padB = 20;
+  let lo = Infinity, hi = -Infinity; for (let i = s; i < n; i++) { lo = Math.min(lo, d.l[i]); hi = Math.max(hi, d.h[i]); }
+  const lineAt = (ln, i) => ln[1] + ln[2] * (i - ln[0]); const lv = [o.entry, o.stop, o.trigger].filter((v) => v > 0);
+  for (const ln of [o.line, o.sup]) if (ln) { lv.push(lineAt(ln, Math.max(ln[0], s)), lineAt(ln, o.lineEnd !== undefined ? o.lineEnd : n)); }
+  for (const v of lv) { lo = Math.min(lo, v); hi = Math.max(hi, v); } const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+  const X = (i) => padL + (i - s + 0.5) * (W - padL - padR) / (n - s + 3), Y = (v) => padT + (hi - v) / (hi - lo) * (Hh - padT - padB), bw = Math.max(1.5, (W - padL - padR) / (n - s + 3) * 0.62);
+  g.fillStyle = css("--card"); g.fillRect(0, 0, W, Hh); g.font = "11px system-ui,sans-serif"; g.textBaseline = "middle";
+  g.strokeStyle = css("--line"); g.lineWidth = 1; g.fillStyle = css("--mut");
+  for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4, y = Y(v); g.globalAlpha = 0.6; g.beginPath(); g.moveTo(padL, y); g.lineTo(W - padR, y); g.stroke(); g.globalAlpha = 1;
+    if (k > 0 && k < 4) { g.textAlign = "left"; g.font = "10px system-ui,sans-serif"; g.fillText(fnum(v), padL + 2, y - 7); } }
+  g.font = "11px system-ui,sans-serif";
+  g.textAlign = "center"; for (let k = 0; k < 4; k++) { const i = Math.round(s + (n - 1 - s) * k / 3); g.fillText(new Date(d.t[i]).toLocaleDateString("th-TH", { day: "numeric", month: "short" }), Math.min(Math.max(X(i), 26), W - padR - 20), Hh - 9); }
+  const up = css("--up"), dn = css("--dn");
+  for (let i = s; i < n; i++) { const c = d.c[i] >= d.o[i] ? up : dn; g.strokeStyle = c; g.fillStyle = c; g.beginPath(); g.moveTo(X(i), Y(d.h[i])); g.lineTo(X(i), Y(d.l[i])); g.stroke();
+    const y1 = Y(Math.max(d.o[i], d.c[i])), y2 = Y(Math.min(d.o[i], d.c[i])); g.fillRect(X(i) - bw / 2, y1, bw, Math.max(1, y2 - y1)); }
+  const seg = (ln, col, piv, sign) => { if (!ln) return; const a = Math.max(ln[0], s); g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); const b = o.lineEnd !== undefined ? Math.max(a + 1, o.lineEnd) : n; g.moveTo(X(a), Y(lineAt(ln, a))); g.lineTo(X(b), Y(lineAt(ln, b))); g.stroke();
+    g.lineWidth = 2; for (const [i, v] of piv) if (i >= a && Math.abs(v - lineAt(ln, i)) <= TOL * o.st.atr) { g.beginPath(); g.arc(X(i), Y(v), 5, 0, 6.3); g.stroke(); } };
+  seg(o.line, css("--res"), o.st.H, 1); seg(o.sup, css("--sup"), o.st.L, -1);
+  const hl = (v, col, txt, dash, dy = 0) => { if (!(v > 0)) return; g.strokeStyle = col; g.lineWidth = 1.2; g.setLineDash(dash); g.beginPath(); g.moveTo(padL, Y(v)); g.lineTo(W - padR, Y(v)); g.stroke(); g.setLineDash([]);
+    g.fillStyle = col; g.textAlign = "left"; g.font = "bold 10px system-ui,sans-serif"; g.fillText(txt, W - padR + 3, Y(v) - 6 + dy); g.font = "10px system-ui,sans-serif"; g.fillText(fnum(v), W - padR + 3, Y(v) + 6 + dy); };
+  const top_ = o.entry > 0 ? o.entry : o.trigger, gap = top_ > 0 && o.stop > 0 ? Y(o.stop) - Y(top_) : 99, nud = gap < 26 ? (26 - gap) / 2 : 0;      // ป้ายสองเส้นใกล้กัน: ดันออกจากกันไม่ให้ทับ
+  hl(o.trigger, css("--watch"), "ต้องปิดเหนือ", [2, 3], -nud); hl(o.entry, css("--hold"), "เข้า", [6, 4], -nud); hl(o.stop, css("--dn"), "SL", [6, 4], nud);
+  if (o.st.pos && o.st.et >= s) { const x = X(o.st.et), y = Y(d.l[o.st.et]) + 12; g.fillStyle = css("--hold"); g.beginPath(); g.moveTo(x, y - 9); g.lineTo(x - 6, y + 2); g.lineTo(x + 6, y + 2); g.closePath(); g.fill(); }
+  if (o.xi !== undefined && o.xi >= s) { const x = X(o.xi), y = Y(d.h[o.xi]) - 12, col = o.win ? css("--up") : css("--dn"); g.fillStyle = col; g.beginPath(); g.moveTo(x, y + 9); g.lineTo(x - 6, y - 2); g.lineTo(x + 6, y - 2); g.closePath(); g.fill();
+    g.font = "bold 10px system-ui,sans-serif"; g.textAlign = "center"; const tx = "ออก " + fnum(o.exit), tw = g.measureText(tx).width, cx = Math.min(x, W - padR - tw / 2 - 2), cy = Math.max(padT + 6, y - 11); g.fillStyle = css("--card"); g.globalAlpha = 0.85; g.fillRect(cx - tw / 2 - 3, cy - 7, tw + 6, 14); g.globalAlpha = 1; g.fillStyle = col; g.fillText(tx, cx, cy); }
+}
+
+const BT = {
+  "4h": { head: "นับจุดแตะแบบย่อออกครึ่งทาง • กรอบ 4H พร้อมตัวกรอง BTC และ RSI ไม่ขัดแย้ง • Long อย่างเดียว • 20 เหรียญที่มูลค่าซื้อขายสูงสุด ณ เวลานั้น • ก.พ. 2021 ถึง ต.ค. 2026 • ค่าธรรมเนียม 0.05% ต่อครั้ง • เสี่ยง 0.25% ของพอร์ตต่อไม้ • ไม่นับไม้ใหญ่สุด 1 ไม้ (+111R)",
+    rows: [["จำนวนไม้", "685 (ราว 120 ไม้ต่อปี)"], ["อัตราชนะ", "34%"], ["ชนะเฉลี่ย : แพ้เฉลี่ย", "4.0R : 0.97R"], ["กำไรคาดหวังต่อไม้", "+0.73R (2021-24), +0.76R (2025-26)"], ["ผลตอบแทนเฉลี่ยต่อปี", "+22.5%"], ["ขาดทุนสูงสุดของพอร์ต", "-6.1%"], ["เดือนที่ขาดทุน", "30 จาก 69 เดือน (43%)"], ["เดือนขาดทุนเฉลี่ย / แย่สุด", "-1.3% / -4.8%"], ["เดือนกำไรเฉลี่ย / ดีสุด", "+4.2% / +30%"], ["ขาดทุนติดกันนานสุด", "3 เดือน"], ["ก่อนเพิ่มกฎ RSI", "731 ไม้ ชนะ 33% ผลตอบแทน +22.4% ต่อปี ขาดทุนสูงสุด -6.8%"]],
+    years: [["2021", 4, "-1.2%", "+15%"], ["2022", 6, "-2.0%", "+24%"], ["2023", 5, "-1.7%", "+23%"], ["2024", 4, "-2.1%", "+19%"], ["2025", 7, "-2.8%", "+18%"], ["2026 (10 เดือน)", 4, "-4.8%", "+29%"]] },
+  "4h0": { head: "(ตัวเลขชุดนี้ทดสอบก่อนเพิ่มกฎนับจุดแตะแบบใหม่) กรอบ 4H ไม่ใช้ตัวกรอง • Long อย่างเดียว • 20 เหรียญสภาพคล่องสูง • ก.พ. 2021 ถึง ต.ค. 2026 • ค่าธรรมเนียม 0.05% ต่อครั้ง • เสี่ยง 0.25% ของพอร์ตต่อไม้",
+    rows: [["จำนวนไม้", "1,065 (ราว 190 ไม้ต่อปี)"], ["อัตราชนะ", "33%"], ["ชนะเฉลี่ย : แพ้เฉลี่ย", "3.4R : 0.97R"], ["กำไรคาดหวังต่อไม้", "+0.47R (2021-24), +0.53R (2025-26)"],
+      ["ผลตอบแทนเฉลี่ยต่อปี", "+23.8%"], ["ขาดทุนสูงสุดของพอร์ต", "-15%"], ["เดือนที่ขาดทุน", "29 จาก 69 เดือน (42%)"], ["เดือนขาดทุนเฉลี่ย / แย่สุด", "-1.7% / -4.3%"],
+      ["เดือนกำไรเฉลี่ย / ดีสุด", "+4.6% / +36%"], ["ขาดทุนติดกันนานสุด", "6 เดือน"], ["ถ้าค่าธรรมเนียมเป็น 0.10%", "ผลตอบแทนเหลือราว +21% ต่อปี"]],
+    years: [["2021", 3, "-1.4%", "+12%"], ["2022", 5, "-1.4%", "+32%"], ["2023", 5, "-2.8%", "+17%"], ["2024", 4, "-4.1%", "+22%"], ["2025", 5, "-2.4%", "+34%"], ["2026 (10 เดือน)", 7, "-4.3%", "+20%"]] },
+  "1d": { head: "กรอบ 1D พร้อมกฎ RSI ไม่ขัดแย้ง • Long อย่างเดียว • 100 เหรียญที่มูลค่าซื้อขายสูงสุด ณ วันที่เข้า • ก.พ. 2021 ถึง ต.ค. 2026 • ค่าธรรมเนียม 0.05% ต่อครั้ง • เสี่ยง 0.50% ของพอร์ตต่อไม้ • เล่น 6 รูปแบบ",
+    rows: [["จำนวนไม้", "313 (ราว 55 ไม้ต่อปี)"], ["อัตราชนะ", "35%"], ["ชนะเฉลี่ย : แพ้เฉลี่ย", "5.2R : 0.94R"], ["กำไรคาดหวังต่อไม้", "+1.13R (2021-24), +1.40R (2025-26)"], ["ผลตอบแทนเฉลี่ยต่อปี", "+36.6%"], ["ขาดทุนสูงสุดของพอร์ต", "-14.9%"], ["เดือนที่ขาดทุน", "30 จาก 69 เดือน (43%)"], ["เดือนขาดทุนเฉลี่ย / แย่สุด", "-1.5% / -4.6%"], ["เดือนกำไรเฉลี่ย / ดีสุด", "+8.4% / +32%"], ["ขาดทุนติดกันนานสุด", "7 เดือน หรือ 14 ไม้"], ["ถ้าใช้ 20 เหรียญแรก", "62 ไม้ ชนะ 40% ผลตอบแทน +7.2% ต่อปี ขาดทุนสูงสุด -6.3%"], ["ถ้าใช้ 50 เหรียญแรก", "160 ไม้ ชนะ 33% ผลตอบแทน +10.3% ต่อปี ขาดทุนสูงสุด -11.5%"], ["ข้อควรระวัง", "กำไรส่วนใหญ่มาจากเหรียญอันดับ 51 ถึง 100 ซึ่งผันผวนสูง ถ้าตัด 2 ไม้ที่กำไรมากสุดออก ผลตอบแทนเหลือราว +30% ต่อปี ปี 2022 ขาดทุน และรูปแบบที่เล่นถูกเลือกจากข้อมูลชุดเดียวกับที่วัดผล"]],
+    years: [["2021", 3, "-4.6%", "+66%"], ["2022", 9, "-4.4%", "-9%"], ["2023", 5, "-3.5%", "+60%"], ["2024", 3, "-3.0%", "+45%"], ["2025", 6, "-1.5%", "+20%"], ["2026 (10 เดือน)", 4, "-3.1%", "+43%"]] },
+  "1w": { head: "รูปแบบกรอบ 1W เข้าเมื่อแท่ง 1D ปิดทะลุ • Long อย่างเดียว • 60 เหรียญสภาพคล่องสูง • ก.พ. 2021 ถึง ต.ค. 2026 • เสี่ยง 1% ของพอร์ตต่อไม้ • จุดกลับตัวยืนยันด้วย 2 แท่ง • ระยะ SL ไม่เกิน 15% • เล่น 6 รูปแบบ",
+    rows: [["จำนวนไม้", "22 (ราว 4 ไม้ต่อปี)"], ["อัตราชนะ", "27%"], ["กำไรรวม", "+25.6R"], ["ผลตอบแทนเฉลี่ยต่อปี", "+4.3%"], ["ขาดทุนสูงสุดของพอร์ต", "-6.9%"],
+      ["ก่อนปรับ", "21 ไม้ ชนะ 19% กำไรรวม +9R (+1.3% ต่อปี)"], ["ตรวจซ้ำกับเหรียญอื่น", "24 ไม้ ชนะ 21% กำไรรวม +5.7R (+0.8% ต่อปี)"],
+      ["ข้อควรระวัง", "ค่าชุดนี้เลือกจากการลอง 96 แบบบนไม้เพียง 46 ไม้ จึงมีโอกาสสูงที่จะเข้ากับอดีตโดยบังเอิญ กำไรเกือบทั้งหมดมาจากปี 2024 ใช้ดูรูปแบบระยะยาวประกอบเท่านั้น"]],
+    years: [["2021", "-", "-", "0%"], ["2022", "-", "-", "0%"], ["2023", "-", "-", "-1%"], ["2024", "-", "-", "+19%"], ["2025", "-", "-", "+9%"], ["2026 (10 เดือน)", "-", "-", "0%"]] },
+};
+const BTS = {     // ผลทดสอบเมื่อ "นับจุดแตะแบบเข้ม" (ต้องชนอีกฝั่งก่อนจึงนับครั้งใหม่)
+  "4h": { head: "นับจุดแตะแบบสลับฝั่ง • กรอบ 4H พร้อมตัวกรอง BTC และ RSI ไม่ขัดแย้ง • Long อย่างเดียว • 20 เหรียญที่มูลค่าซื้อขายสูงสุด ณ เวลานั้น • ก.พ. 2021 ถึง ต.ค. 2026 • ค่าธรรมเนียม 0.05% ต่อครั้ง • เสี่ยง 0.25% ของพอร์ตต่อไม้ • ไม่นับไม้ใหญ่สุด 1 ไม้ (+111R)",
+    rows: [["จำนวนไม้", "405 (ราว 71 ไม้ต่อปี)"], ["อัตราชนะ", "36%"], ["ชนะเฉลี่ย : แพ้เฉลี่ย", "4.4R : 0.96R"], ["กำไรคาดหวังต่อไม้", "+0.86R (2021-24), +1.22R (2025-26)"], ["ผลตอบแทนเฉลี่ยต่อปี", "+17.2%"], ["ขาดทุนสูงสุดของพอร์ต", "-4.5%"], ["เดือนที่ขาดทุน", "36 จาก 69 เดือน (52%)"], ["เดือนขาดทุนเฉลี่ย / แย่สุด", "-0.8% / -4.0%"], ["เดือนกำไรเฉลี่ย / ดีสุด", "+3.8% / +25%"], ["ขาดทุนติดกันนานสุด", "5 เดือน"], ["ก่อนเพิ่มกฎ RSI", "434 ไม้ ชนะ 35% ผลตอบแทน +16.7% ต่อปี ขาดทุนสูงสุด -5.7%"]],
+    years: [["2021", 3, "-0.9%", "+7%"], ["2022", 7, "-1.5%", "+21%"], ["2023", 6, "-1.7%", "+16%"], ["2024", 6, "-1.3%", "+11%"], ["2025", 8, "-1.5%", "+33%"], ["2026 (10 เดือน)", 6, "-4.0%", "+11%"]] },
+};
+function renderStats() {
+  if (CFG.tf === "all") {
+    $("#statOut").innerHTML = "<h2>ผลทดสอบย้อนหลัง รวมทุกกรอบเวลา</h2><div class='mut'>ก.พ. 2021 ถึง ต.ค. 2026 • Long อย่างเดียว • ค่าธรรมเนียม 0.05% ต่อครั้ง • ความเสี่ยงต่อไม้ 4H 0.25%, 1D 0.50%, 1W 1.00% • อันดับเหรียญวัด ณ วันที่เข้า</div>" +
+      "<div class='card'><div class='scroll'><table><tr><th>กรอบ</th><th>ไม้ต่อปี</th><th>ชนะ</th><th>กำไรต่อปี</th><th>ขาดทุนสูงสุด</th></tr>" +
+      "<tr><td>4H (20 เหรียญ)</td><td>71</td><td>36%</td><td class='ok'>+17.2%</td><td>-4.5%</td></tr><tr><td>1D (100 เหรียญ)</td><td>55</td><td>35%</td><td class='ok'>+36.6%</td><td>-14.9%</td></tr>" +
+      "<tr><td>1W (60 เหรียญ)</td><td>4</td><td>27%</td><td class='ok'>+4.3%</td><td>-6.9%</td></tr><tr><td><b>รวม</b></td><td><b>130</b></td><td><b>35%</b></td><td class='ok'><b>+67.0%</b></td><td><b>-14.4%</b></td></tr></table></div>" +
+      "<div class='mut'>กำไรรวมมากกว่าผลบวกของแต่ละกรอบเพราะคิดแบบทบต้น</div></div>" +
+      "<div class='card'><table><tr><th>ปี</th><th>ผลรวมทั้งปี</th></tr><tr><td>2021</td><td>+78%</td></tr><tr><td>2022</td><td>+10%</td></tr><tr><td>2023</td><td>+83%</td></tr><tr><td>2024</td><td>+90%</td></tr><tr><td>2025</td><td>+73%</td></tr><tr><td>2026 (10 เดือน)</td><td>+60%</td></tr></table></div>" +
+      "<div class='card'><table><tr><td>เดือนที่ขาดทุน</td><td>31 จาก 69 เดือน</td></tr><tr><td>เดือนแย่สุด</td><td>-6.0%</td></tr><tr><td>แพ้ติดกันนานสุด</td><td>17 ไม้ (4H), 14 ไม้ (1D)</td></tr><tr><td>ถือพร้อมกันโดยเฉลี่ย</td><td>2.3 ไม้</td></tr><tr><td>ถือพร้อมกัน 95% ของเวลา</td><td>ไม่เกิน 8 ไม้</td></tr><tr><td>ถือพร้อมกันมากสุด</td><td>17 ไม้</td></tr><tr><td>มูลค่ารวม 95% ของเวลา</td><td>ไม่เกิน 85% ของทุน</td></tr></table></div>" +
+      "<div class='warn'>ตัวเลขนี้เป็นผลย้อนหลัง ไม่ใช่การรับประกัน กติกาถูกปรับหลายรอบบนข้อมูลชุดเดียวกับที่วัดผล ผลจริงมักต่ำกว่านี้ ยังไม่รวมค่า funding และราคาเลื่อนตอนเข้าออก ผลทดสอบไม่ได้ใช้เพดานจำนวนไม้ ถ้าคุณข้ามไม้เพราะเพดาน ผลจะต่างจากตารางนี้ • กรอบ 1W มีเพียง 22 ไม้ ยังเชื่อถือไม่ได้</div>" +
+      "<div class='mut'>กดปุ่มกรอบเวลา 4H, 1D หรือ 1W ในหน้าสแกน แล้วกลับมาหน้านี้เพื่อดูสถิติละเอียดของกรอบนั้น • เทียบกับผลจริงได้ในหน้าบันทึก</div>";
+    return;
+  }
+  const tf0 = CFG.tf, RR = RES.at ? RES[tf0] : null, B = tf0 === "4h" ? (!CFG.filt ? BT["4h0"] : CFG.strict ? BTS["4h"] : BT["4h"]) : BT[tf0];
+  const H = ["<h2>ก. ผลทดสอบย้อนหลังของกรอบ " + TF[tf0].label + "</h2><div class='mut'>" + B.head + "</div><div class='card'><table>" + B.rows.map((r) => "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td></tr>").join("") + "</table></div>" +
+    (B.years.length ? "<div class='card'><table><tr><th>ปี</th><th>เดือนขาดทุน</th><th>เดือนแย่สุด</th><th>ทั้งปี</th></tr>" + B.years.map((r) => "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td><td>" + r[2] + "</td><td>" + r[3] + "</td></tr>").join("") + "</table></div>" : "") +
+    "<div class='warn'>ตัวเลขชุดนี้เป็นผลย้อนหลัง ขนาดไม้และกลุ่มเหรียญตั้งจากการมองย้อนหลัง ยังไม่รวมค่า funding และกำไรส่วนใหญ่มาจากไม้ใหญ่ไม่กี่ไม้ อนาคตอาจแย่กว่านี้</div>" +
+    (tf0 === "4h" ? "<h2>คะแนนความน่าเชื่อถือในผลย้อนหลัง</h2><div class='card'><table><tr><th>คะแนน</th><th>ไม้</th><th>ชนะ</th><th>เฉลี่ยต่อไม้</th></tr>" +
+      (CFG.strict ? "<tr><td>5/5 สูงมาก</td><td>57</td><td>53%</td><td class='ok'>+4.08R</td></tr><tr><td>3-4/5 กลาง</td><td>273</td><td>35%</td><td class='ok'>+0.58R</td></tr><tr><td>0-2/5 ต่ำ</td><td>75</td><td>28%</td><td>+0.10R</td></tr></table>" : "<tr><td>5/5 สูงมาก</td><td>90</td><td>43%</td><td class='ok'>+3.07R</td></tr><tr><td>3-4/5 กลาง</td><td>486</td><td>35%</td><td class='ok'>+0.47R</td></tr><tr><td>0-2/5 ต่ำ</td><td>109</td><td>26%</td><td>+0.04R</td></tr></table>") +
+      "<div class='mut' style='margin-top:6px'>20 เหรียญสภาพคล่องสูงสุด ณ เวลานั้น ก.พ. 2021 ถึง ต.ค. 2026 หลังหักค่าธรรมเนียม เกณฑ์คะแนนเลือกจากข้อมูลชุดเดียวกับที่ใช้วัดผล ตัวเลขจึงดีเกินจริง โดยเฉพาะระดับ 5/5 ใช้เรียงลำดับความสำคัญ ไม่ใช่การรับประกัน</div></div>" :
+     tf0 === "1d" ? "<h2>คะแนนความน่าเชื่อถือในผลย้อนหลัง</h2><div class='card'><table><tr><th>คะแนน</th><th>ไม้</th><th>ชนะ</th><th>เฉลี่ยต่อไม้</th></tr>" +
+      "<tr><td>2/2 สูง</td><td>158</td><td>37%</td><td class='ok'>+1.58R</td></tr><tr><td>1/2 กลาง</td><td>134</td><td>31%</td><td class='ok'>+0.85R</td></tr><tr><td>0/2 ต่ำ</td><td>21</td><td>38%</td><td>+0.53R</td></tr></table>" +
+      "<div class='mut' style='margin-top:6px'>100 เหรียญแรก ณ วันที่เข้า ก.พ. 2021 ถึง ต.ค. 2026 ระดับคะแนนต่างกันไม่มาก ใช้เรียงลำดับความสำคัญเท่านั้น</div></div>" : "") +
+    "<h2>ข. ผลของกติกากับข้อมูลที่เพิ่งดึงมา (1,000 แท่งล่าสุดต่อเหรียญ)</h2>"];
+  const T0 = RR ? RR.trades.map((x) => Object.assign({ Rn: x.R - 2 * CFG.fee / 100 / x.risk }, x)) : [], T = T0.filter((x) => x.f), cut = T0.filter((x) => !x.f);
+  if (cut.length) H.push("<div class='mut'>ตัดไม้ที่ไม่ผ่านตัวกรอง BTC ออก " + cut.length + " ไม้ (ผลรวมของไม้ที่ตัด " + (cut.reduce((p, c) => p + c.Rn, 0) >= 0 ? "+" : "") + cut.reduce((p, c) => p + c.Rn, 0).toFixed(1) + "R)</div>");
+  if (!T.length) { H.push("<div class='mut'>ยังไม่มีข้อมูล ให้สแกนก่อน</div>"); $("#statOut").innerHTML = H.join(""); return; }
+  const sum = (a) => a.reduce((p, c) => p + c, 0), avg = (a) => a.length ? sum(a) / a.length : 0, w = T.filter((x) => x.Rn > 0).map((x) => x.Rn), l = T.filter((x) => x.Rn <= 0).map((x) => x.Rn);
+  let eq = 0, pk = 0, dd = 0, run = 0, streak = 0; const curve = [];
+  for (const x of T) { eq += x.Rn; pk = Math.max(pk, eq); dd = Math.min(dd, eq - pk); run = x.Rn <= 0 ? run + 1 : 0; streak = Math.max(streak, run); curve.push([x.t1, eq]); }
+  const tot = sum(T.map((x) => x.Rn)), cls = (v) => (v >= 0 ? "ok" : "bad"), sg = (v, k = 1) => (v >= 0 ? "+" : "") + v.toFixed(k);
+  H.push("<div class='mut'>" + tfmt(T[0].t0) + " ถึง " + tfmt(T[T.length - 1].t1) + " • หักค่าธรรมเนียม " + CFG.fee.toFixed(2) + "% ต่อครั้งแล้ว • R = จำนวนเงินที่เสี่ยงต่อไม้</div><div class='card'><table>" +
+    "<tr><td>จำนวนไม้ที่ปิดแล้ว</td><td>" + T.length + "</td></tr><tr><td>อัตราชนะ</td><td>" + (w.length / T.length * 100).toFixed(1) + "%</td></tr>" +
+    "<tr><td>ชนะเฉลี่ย : แพ้เฉลี่ย</td><td>" + avg(w).toFixed(2) + "R : " + Math.abs(avg(l)).toFixed(2) + "R</td></tr>" +
+    "<tr><td>กำไรคาดหวังต่อไม้</td><td class='" + cls(tot) + "'>" + sg(tot / T.length, 3) + "R</td></tr>" +
+    "<tr><td>ผลรวม</td><td class='" + cls(tot) + "'>" + sg(tot) + "R <span class='mut'>(ราว " + sg(tot * CFG[RKEY[tf0]]) + "% ของพอร์ต)</span></td></tr>" +
+    "<tr><td>ขาดทุนสะสมลึกสุด</td><td>" + dd.toFixed(1) + "R</td></tr><tr><td>แพ้ติดกันนานสุด</td><td>" + streak + " ไม้</td></tr>" +
+    "<tr><td>ไม้ดีที่สุด / แย่ที่สุด</td><td>" + sg(Math.max(...T.map((x) => x.Rn))) + "R / " + sg(Math.min(...T.map((x) => x.Rn))) + "R</td></tr>" +
+    "<tr><td>ถือเฉลี่ย</td><td>" + (avg(T.map((x) => x.bars)) * TF[tf0].step / (24 * H1)).toFixed(1) + " วัน</td></tr></table></div><div class='card'><div class='sub'>ผลสะสม (R หลังหักค่าธรรมเนียม)</div><canvas id='eqc' class='chart'></canvas></div>");
+  const grp = (key) => { const m = new Map(); for (const x of T) { const k = key(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x.Rn); } return [...m.entries()]; };
+  const tbl = (title, head, rows) => "<h2>" + title + "</h2><div class='card'><table><tr>" + head.map((h) => "<th>" + h + "</th>").join("") + "</tr>" + rows.join("") + "</table></div>";
+  const row3 = (k, a) => "<tr><td>" + esc(k) + "</td><td>" + a.length + "</td><td>" + (a.filter((v) => v > 0).length / a.length * 100).toFixed(0) + "%</td><td class='" + cls(sum(a)) + "'>" + sg(sum(a)) + "R</td></tr>";
+  H.push(tbl("รายเดือน", ["เดือน", "ไม้", "ชนะ", "ผลรวม"], grp((x) => new Date(x.t1).toLocaleDateString("th-TH", { month: "short", year: "2-digit" })).map(([k, a]) => row3(k, a))));
+  H.push(tbl("ตามรูปแบบ", ["รูปแบบ", "ไม้", "ชนะ", "ผลรวม"], grp((x) => PAT[x.name] || x.name).sort((a, b) => sum(b[1]) - sum(a[1])).map(([k, a]) => row3(k, a))));
+  if (RR.score) H.push(tbl("ตามคะแนนความน่าเชื่อถือ", ["คะแนน", "ไม้", "ชนะ", "ผลรวม"], grp((x) => x.q).sort((a, b) => (a[0] < b[0] ? 1 : -1)).map(([k, a]) => row3(k, a))));
+  H.push(tbl("เหตุผลที่ออก", ["ออกเพราะ", "ไม้", "ชนะ", "ผลรวม"], grp((x) => x.why).map(([k, a]) => row3(k, a))));
+  H.push(tbl("รายเหรียญ", ["เหรียญ", "ไม้", "ชนะ", "ผลรวม"], grp((x) => base(x.sym)).sort((a, b) => sum(b[1]) - sum(a[1])).map(([k, a]) => row3(k, a))));
+  H.push("<div class='warn'>ข้อมูลช่วงนี้สั้นเกินกว่าจะตัดสินระบบได้ และชนิดของรูปแบบให้ผลไม่สม่ำเสมอในผลทดสอบย้อนหลัง ใช้ดูประกอบเท่านั้น</div>");
+  $("#statOut").innerHTML = H.join(""); drawCurve($("#eqc"), curve);
+}
+
+function drawCurve(cvs, pts) {
+  if (!cvs || !cvs.clientWidth) return; const W = cvs.clientWidth, Hh = Math.round(W * 0.5), dpr = window.devicePixelRatio || 1; cvs.width = W * dpr; cvs.height = Hh * dpr; cvs.style.height = Hh + "px";
+  const g = cvs.getContext("2d"); g.scale(dpr, dpr); const ys = pts.map((p) => p[1]).concat([0]), lo = Math.min(...ys), hi = Math.max(...ys), p = (hi - lo) * 0.08 || 1, a = lo - p, b = hi + p, padR = 44;
+  const X = (i) => 6 + i * (W - padR - 6) / Math.max(1, pts.length - 1), Y = (v) => 8 + (b - v) / (b - a) * (Hh - 28);
+  g.fillStyle = css("--card"); g.fillRect(0, 0, W, Hh); g.strokeStyle = css("--mut"); g.lineWidth = 1; g.beginPath(); g.moveTo(6, Y(0)); g.lineTo(W - padR, Y(0)); g.stroke();
+  g.strokeStyle = css("--hold"); g.lineWidth = 2; g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(X(i), Y(q[1])) : g.moveTo(X(i), Y(q[1])))); g.stroke();
+  g.fillStyle = css("--mut"); g.font = "10px system-ui,sans-serif"; g.textBaseline = "middle"; g.textAlign = "left";
+  for (const v of [hi, 0, lo]) g.fillText((v >= 0 ? "+" : "") + v.toFixed(0) + "R", W - padR + 4, Y(v));
+  g.textAlign = "left"; g.fillText(new Date(pts[0][0]).toLocaleDateString("th-TH", { day: "numeric", month: "short" }), 6, Hh - 9);
+  g.textAlign = "right"; g.fillText(new Date(pts[pts.length - 1][0]).toLocaleDateString("th-TH", { day: "numeric", month: "short" }), W - padR, Hh - 9);
+}
+
+function schedule() {
+  clearTimeout(TIMER); const next = nextClose("4h");
+  $("#next").textContent = "สแกนครั้งถัดไป " + tfmt(next) + (CFG.auto ? " (เองอัตโนมัติถ้าเปิดหน้านี้ค้างไว้)" : " (ปิดสแกนอัตโนมัติอยู่)");
+  if (CFG.auto) TIMER = setTimeout(scan, Math.min(next - Date.now() + 25000, 2147000000));
+}
+const TABS = ["scan", "journal", "stats", "rules", "settings"];
+function syncControls() {
+  for (const k of ["all"].concat(TFS)) $("#tf-" + k).classList.toggle("on", CFG.tf === k);
+  $("#selTop").value = String(CFG.nCoins); $("#selTopD").value = String(CFG.nCoinsD); $("#selTopW").value = String(CFG.nCoinsW); $("#selPat").value = CFG.pat;
+}
+function showTab(name) {
+  for (const t of TABS) { $("#tab-" + t).hidden = t !== name; $("#nav-" + t).classList.toggle("on", t === name); }
+  if (name === "stats") renderStats(); if (name === "journal") renderJournal(); if (name === "scan" && RES.at) render();
+}
+function init() {
+  loadCfg(); loadJ();
+  const f = { equity: "#fEquity", risk4: "#fRisk4", risk1d: "#fRisk1d", risk1w: "#fRisk1w", maxLev: "#fLev", fee: "#fFee", maxPos: "#fMaxPos", maxExp: "#fMaxExp" };
+  for (const k in f) { const el = $(f[k]); el.value = CFG[k]; el.addEventListener("change", () => { const v = parseFloat(el.value); if (v > 0) { CFG[k] = v; saveCfg(); if (RES.at) render(); } else el.value = CFG[k]; }); }
+  for (const k of ["all"].concat(TFS)) $("#tf-" + k).addEventListener("click", () => { if (CFG.tf === k) return; CFG.tf = k; SHOWALL = false; saveCfg(); syncControls(); if (RES.at) { render(); window.scrollTo(0, 0); } });
+  const OPT = [20, 50, 100, 200, 300];
+  $("#selTop").addEventListener("change", () => { CFG.nCoins = parseInt($("#selTop").value, 10) || 20; saveCfg(); if (!BUSY) scan(); });
+  $("#selTopD").addEventListener("change", () => { CFG.nCoinsD = parseInt($("#selTopD").value, 10) || 100; saveCfg(); if (!BUSY) scan(); });
+  $("#selTopW").addEventListener("change", () => { CFG.nCoinsW = parseInt($("#selTopW").value, 10) || 60; saveCfg(); if (!BUSY) scan(); });
+  $("#selPat").innerHTML = "<option value='all'>ทุกรูปแบบ</option>" + Object.keys(PAT).map((k) => "<option value='" + k + "'>" + esc(patName(k)) + "</option>").join("");
+  $("#selPat").addEventListener("change", () => { CFG.pat = $("#selPat").value; saveCfg(); if (RES.at) render(); });
+  if (!OPT.includes(CFG.nCoins)) CFG.nCoins = 20; if (!OPT.includes(CFG.nCoinsD)) CFG.nCoinsD = 100; if (![20, 60, 100, 200, 300].includes(CFG.nCoinsW)) CFG.nCoinsW = 60; if (CFG.pat !== "all" && !PAT[CFG.pat]) CFG.pat = "all"; syncControls();
+  $("#fAuto").checked = CFG.auto; $("#fAuto").addEventListener("change", () => { CFG.auto = $("#fAuto").checked; saveCfg(); schedule(); });
+  $("#fStrict").checked = CFG.strict; $("#fStrict").addEventListener("change", () => { CFG.strict = $("#fStrict").checked; saveCfg(); if (!BUSY) scan(); });
+  $("#fEarly").checked = CFG.early; $("#fEarly").addEventListener("change", () => { CFG.early = $("#fEarly").checked; saveCfg(); if (!BUSY) scan(); });
+  $("#fFilt").checked = CFG.filt; $("#fFilt").addEventListener("change", () => { CFG.filt = $("#fFilt").checked; saveCfg(); if (!BUSY) scan(); });
+  $("#btnScan").addEventListener("click", scan);
+  for (const t of TABS) $("#nav-" + t).addEventListener("click", () => showTab(t));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && RES.at && Date.now() - RES.at > 20 * 60 * 1000 && nextClose("4h") - TF["4h"].step > RES.at) scan(); });
+  let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (RES.at) render(); }, 250); });
+  showTab("scan"); renderJournal(); scan();
+}
+document.addEventListener("DOMContentLoaded", init);
+
+</script>
+</body>
+</html>
