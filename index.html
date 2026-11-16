@@ -107,7 +107,7 @@ details{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}summary{
       <div class="mut" style="margin-top:6px">ผลย้อนหลัง: 2/2 เฉลี่ย +1.58R, 1/2 เฉลี่ย +0.85R, 0/2 เฉลี่ย +0.53R • กรอบ 1W ยังไม่มีคะแนน • วอลุ่มของแท่งทะลุแสดงเป็นข้อมูลเสริม ไม่นับคะแนน</div></div></div>
     <h2>Leverage ที่แนะนำ</h2><div class="card">เลือกค่าสูงสุด (ไม่เกินที่ตั้งไว้) ที่ราคา liquidation ยังอยู่ต่ำกว่า SL โดยเผื่อระยะอีกครึ่งหนึ่ง ใช้แบบ isolated ทุกไม้ ขนาดไม้คิดจากความเสี่ยงต่อไม้ของกรอบนั้นหารด้วยระยะ SL</div>
     <h2>เพดานความเสี่ยงรวม</h2><div class="card">หน้าสรุปนับจำนวนไม้และมูลค่ารวมของทุกไม้ที่ระบบถืออยู่ทั้ง 3 กรอบเวลา แล้วเตือนเมื่อเกินเพดานที่ตั้งไว้ เพราะเหรียญมักลงพร้อมกัน เพดานนี้เป็นคำเตือนเท่านั้น ผลทดสอบย้อนหลังไม่ได้ใช้เพดาน ในผลทดสอบถือพร้อมกันไม่เกิน 8 ไม้ใน 95% ของเวลา และมากสุด 17 ไม้</div>
-    <h2>เหรียญที่สแกน</h2><div class="card">คริปโตคู่ USDT บน Binance เรียงตามมูลค่าซื้อขาย 24 ชั่วโมง ไม่รวม stablecoin โทเคนทองคำ และหุ้นที่ทำเป็นโทเคน • กรอบ 4H ใช้ 20 เหรียญแรก กรอบ 1D ใช้ 100 เหรียญแรก (เปลี่ยนได้ในหน้าตั้งค่า) กรอบ 1W ใช้ 60 เหรียญแรก • กดสแกนครั้งเดียวได้ครบทุกกรอบ</div>
+    <h2>เหรียญที่สแกน</h2><div class="card">คริปโตคู่ USDT บน Binance เรียงตามมูลค่าซื้อขาย 24 ชั่วโมง ไม่รวม stablecoin โทเคนทองคำ และหุ้นที่ทำเป็นโทเคน • กรอบ 4H ใช้ 20 เหรียญแรก กรอบ 1D ใช้ 100 เหรียญแรก (เปลี่ยนได้ในหน้าตั้งค่า) กรอบ 1W ใช้ 60 เหรียญแรก (เปลี่ยนได้เช่นกัน) • กดสแกนครั้งเดียวได้ครบทุกกรอบ</div>
   </section>
   <section id="tab-settings" hidden>
     <h2>ตั้งค่า</h2>
@@ -118,8 +118,9 @@ details{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}summary{
       <div class="row2"><div><label for="fMaxPos">เพดานจำนวนไม้ที่ถือพร้อมกัน</label><input type="number" id="fMaxPos" min="1" step="1" inputmode="numeric"></div><div><label for="fMaxExp">เพดานมูลค่ารวม (% ของทุน)</label><input type="number" id="fMaxExp" min="1" step="any" inputmode="decimal"></div></div>
       <label for="fLev">Leverage สูงสุด</label><input type="number" id="fLev" min="1" step="1" inputmode="numeric">
       <label for="fFee">ค่าธรรมเนียมต่อครั้ง (%)</label><input type="number" id="fFee" min="0.001" step="any" inputmode="decimal">
-      <div class="row2"><div><label for="selTop">เหรียญกรอบ 4H</label><select id="selTop"><option value="20">Top 20</option><option value="50">Top 50</option><option value="100">Top 100</option><option value="200">Top 200</option><option value="300">Top 300</option></select></div>
-      <div><label for="selTopD">เหรียญกรอบ 1D</label><select id="selTopD"><option value="20">Top 20</option><option value="50">Top 50</option><option value="100">Top 100</option><option value="200">Top 200</option><option value="300">Top 300</option></select></div></div>
+      <div class="row3"><div><label for="selTop">เหรียญ 4H</label><select id="selTop"><option value="20">Top 20</option><option value="50">Top 50</option><option value="100">Top 100</option><option value="200">Top 200</option><option value="300">Top 300</option></select></div>
+      <div><label for="selTopD">เหรียญ 1D</label><select id="selTopD"><option value="20">Top 20</option><option value="50">Top 50</option><option value="100">Top 100</option><option value="200">Top 200</option><option value="300">Top 300</option></select></div>
+      <div><label for="selTopW">เหรียญ 1W</label><select id="selTopW"><option value="20">Top 20</option><option value="60">Top 60</option><option value="100">Top 100</option><option value="200">Top 200</option><option value="300">Top 300</option></select></div></div>
       <label for="selPat">แสดงเฉพาะรูปแบบ</label><select id="selPat"></select>
       <div class="chk"><input type="checkbox" id="fStrict"><label for="fStrict" style="margin:0;color:inherit;font-size:14px">กรอบ 4H นับจุดแตะแบบสลับฝั่ง: ต้องชนแนวต้าน กลับไปชนแนวรับ แล้วกลับมาชนแนวต้านอีก จึงนับเป็นครั้งใหม่ (ปิด = นับเมื่อราคาย่อออกจากเส้นครึ่งทาง เหมือนกรอบอื่น)</label></div>
       <div class="chk"><input type="checkbox" id="fEarly"><label for="fEarly" style="margin:0;color:inherit;font-size:14px">กรอบ 1W: เข้าเมื่อแท่ง 1D ปิดทะลุ ไม่ต้องรอแท่งสัปดาห์ปิด</label></div>
@@ -325,7 +326,7 @@ const STOCKS = new Set(["NVDA","TSLA","AAPL","MSFT","AMZN","GOOGL","GOOG","META"
   "SPCX","SOXL","TQQQ","SQQQ","SPXL","NVDL","TSLL","GLD","SLV","IBIT","NFLX","MU","AVGO","ORCL","BABA","TSM","UBER","GME","IBM","JPM","DIS","NKE","PYPL","SMCI","ARM"]);
 const LEV = ["UP","DOWN","BULL","BEAR"];
 const BINANCE = ["https://data-api.binance.vision","https://api.binance.com","https://api1.binance.com"];
-const DEF = { equity: 1000, risk4: 0.25, risk1d: 0.5, risk1w: 1, maxLev: 10, fee: 0.05, nCoins: 20, nCoinsD: 100, maxPos: 8, maxExp: 100, auto: true, tf: "all", pat: "all", filt: true, early: true, strict: true };
+const DEF = { equity: 1000, risk4: 0.25, risk1d: 0.5, risk1w: 1, maxLev: 10, fee: 0.05, nCoins: 20, nCoinsD: 100, nCoinsW: 60, maxPos: 8, maxExp: 100, auto: true, tf: "all", pat: "all", filt: true, early: true, strict: true };
 const H1 = 3600 * 1000, NW = 60, TFS = ["4h", "1d", "1w"], RKEY = { "4h": "risk4", "1d": "risk1d", "1w": "risk1w" };
 const TF = {
   "4h": { div: true, maxSL: 0.08, label: "4H", step: 4 * H1, okx: "4H", flat: 180, note: "", risk: 0.25, min: 200 },
@@ -511,7 +512,7 @@ async function scan() {
   try {
     st("กำลังเชื่อมต่อแหล่งข้อมูล..."); await pickSource();
     st("กำลังเลือกเหรียญ..."); const all = await topSymbols(300), cl = (v) => Math.max(1, Math.min(300, Math.floor(v)));
-    const lists = { "4h": all.slice(0, cl(CFG.nCoins)), "1d": all.slice(0, cl(CFG.nCoinsD)), "1w": all.slice(0, NW) };
+    const lists = { "4h": all.slice(0, cl(CFG.nCoins)), "1d": all.slice(0, cl(CFG.nCoinsD)), "1w": all.slice(0, cl(CFG.nCoinsW)) };
     const cache = new Map(), kl = (s, tf) => { const k = tf + "|" + s; if (!cache.has(k)) cache.set(k, klines(s, tf)); return cache.get(k); }, out = {};
     for (const tf of TFS) out[tf] = await scanTF(tf, lists[tf], kl, (dn) => st("กำลังสแกนกรอบ " + TF[tf].label + " " + dn + "/" + lists[tf].length + " เหรียญ..."));
     RES = out; RES.at = Date.now(); RES.src = SRC.name; DATA = new Map(); for (const [k, pr] of cache) { try { DATA.set(k, await pr); } catch (e) { /* เหรียญที่ดึงไม่ได้ */ } } journalUpdate(); DATA = new Map(); setView(); render();
@@ -649,6 +650,7 @@ function renderTF(tf) {
   if (T_.note) H.push("<div class='warn'>" + T_.note + "</div>");
   if (tf === "4h" && R.n > 20) H.push("<div class='warn'>ผลทดสอบย้อนหลังของกรอบ 4H ดีที่สุดที่ 20 เหรียญแรก เหรียญอันดับ 21 ลงไปเพิ่มกำไรน้อยแต่ขาดทุนสูงสุดลึกขึ้นมาก</div>");
   if (tf === "1d" && R.n > 100) H.push("<div class='warn'>ผลทดสอบย้อนหลังของกรอบ 1D ใช้ 100 เหรียญแรก เหรียญที่เล็กกว่านั้นให้ผลแย่ลง</div>");
+  if (tf === "1w" && R.n !== NW) H.push("<div class='warn'>ผลทดสอบย้อนหลังของกรอบ 1W ใช้ 60 เหรียญ และมีเพียง 22 ไม้ จึงยังบอกไม่ได้ว่าจำนวนเหรียญเท่าไหร่ดีกว่า</div>");
   const rk = CFG[RKEY[tf]]; if (rk > T_.risk + 1e-9) H.push("<div class='warn'>คุณตั้งความเสี่ยงกรอบ " + T_.label + " ไว้ " + rk.toFixed(2) + "% ต่อไม้ สูงกว่าค่าที่ใช้ในผลทดสอบ (" + T_.risk.toFixed(2) + "%) ขาดทุนสูงสุดของพอร์ตจะลึกขึ้นตามสัดส่วน</div>");
   H.push("<div class='mut'>แท่ง " + (sb ? TF[sb].label : T_.label) + " ล่าสุดปิดเมื่อ " + (R.lastBar ? tfmt(R.lastBar + T_.step) : "-") + " • " + R.n + " เหรียญ • เสี่ยง " + rk.toFixed(2) + "% ต่อไม้" + (CFG.pat !== "all" ? " • แสดงเฉพาะ " + esc(PAT[CFG.pat]) : "") + "</div>");
   const rej = R.filt ? R.fresh.filter((x) => !x.f.ok) : []; if (R.filt) R.fresh = R.fresh.filter((x) => x.f.ok);
@@ -832,7 +834,7 @@ function schedule() {
 const TABS = ["scan", "journal", "stats", "rules", "settings"];
 function syncControls() {
   for (const k of ["all"].concat(TFS)) $("#tf-" + k).classList.toggle("on", CFG.tf === k);
-  $("#selTop").value = String(CFG.nCoins); $("#selTopD").value = String(CFG.nCoinsD); $("#selPat").value = CFG.pat;
+  $("#selTop").value = String(CFG.nCoins); $("#selTopD").value = String(CFG.nCoinsD); $("#selTopW").value = String(CFG.nCoinsW); $("#selPat").value = CFG.pat;
 }
 function showTab(name) {
   for (const t of TABS) { $("#tab-" + t).hidden = t !== name; $("#nav-" + t).classList.toggle("on", t === name); }
@@ -846,9 +848,10 @@ function init() {
   const OPT = [20, 50, 100, 200, 300];
   $("#selTop").addEventListener("change", () => { CFG.nCoins = parseInt($("#selTop").value, 10) || 20; saveCfg(); if (!BUSY) scan(); });
   $("#selTopD").addEventListener("change", () => { CFG.nCoinsD = parseInt($("#selTopD").value, 10) || 100; saveCfg(); if (!BUSY) scan(); });
+  $("#selTopW").addEventListener("change", () => { CFG.nCoinsW = parseInt($("#selTopW").value, 10) || 60; saveCfg(); if (!BUSY) scan(); });
   $("#selPat").innerHTML = "<option value='all'>ทุกรูปแบบ</option>" + Object.keys(PAT).map((k) => "<option value='" + k + "'>" + esc(patName(k)) + "</option>").join("");
   $("#selPat").addEventListener("change", () => { CFG.pat = $("#selPat").value; saveCfg(); if (RES.at) render(); });
-  if (!OPT.includes(CFG.nCoins)) CFG.nCoins = 20; if (!OPT.includes(CFG.nCoinsD)) CFG.nCoinsD = 100; if (CFG.pat !== "all" && !PAT[CFG.pat]) CFG.pat = "all"; syncControls();
+  if (!OPT.includes(CFG.nCoins)) CFG.nCoins = 20; if (!OPT.includes(CFG.nCoinsD)) CFG.nCoinsD = 100; if (![20, 60, 100, 200, 300].includes(CFG.nCoinsW)) CFG.nCoinsW = 60; if (CFG.pat !== "all" && !PAT[CFG.pat]) CFG.pat = "all"; syncControls();
   $("#fAuto").checked = CFG.auto; $("#fAuto").addEventListener("change", () => { CFG.auto = $("#fAuto").checked; saveCfg(); schedule(); });
   $("#fStrict").checked = CFG.strict; $("#fStrict").addEventListener("change", () => { CFG.strict = $("#fStrict").checked; saveCfg(); if (!BUSY) scan(); });
   $("#fEarly").checked = CFG.early; $("#fEarly").addEventListener("change", () => { CFG.early = $("#fEarly").checked; saveCfg(); if (!BUSY) scan(); });
