@@ -714,15 +714,22 @@ function renderJournal() {
 function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
 function drawChart(cvs, o) {
   const W = cvs.clientWidth || 340, Hh = Math.round(W * 0.66), dpr = window.devicePixelRatio || 1; cvs.width = W * dpr; cvs.height = Hh * dpr; cvs.style.height = Hh + "px";
-  const g = cvs.getContext("2d"); g.scale(dpr, dpr); const d = o.d, n = d.c.length, BARS = o.bars || 125, s = Math.max(0, n - BARS), padL = 6, padR = 62, padT = 8, padB = 20;
+  const g = cvs.getContext("2d"); g.scale(dpr, dpr); const d = o.d, n = d.c.length, BARS = o.bars || 125, padL = 6, padR = 62, padT = 8, padB = 20;
+  // ช่วงที่แสดง: เริ่มก่อนรูปแบบเล็กน้อย ไม่ให้ราคาช่วงเก่าที่ห่างมาก (เช่นช่วงเปิดเทรดใหม่) บีบรูปแบบจนแบน
+  let s = Math.max(0, n - BARS);
+  if (o.line) { const ps = Math.min(o.line[0], o.sup ? o.sup[0] : o.line[0]); s = Math.max(s, Math.min(ps - 15, n - 40)); }
+  if (o.st && o.st.pos && o.st.et >= 0 && o.st.et < s) s = Math.max(0, o.st.et - 10);
+  s = Math.max(0, Math.min(s, n - 1));
   let lo = Infinity, hi = -Infinity; for (let i = s; i < n; i++) { lo = Math.min(lo, d.l[i]); hi = Math.max(hi, d.h[i]); }
   const lineAt = (ln, i) => ln[1] + ln[2] * (i - ln[0]); const lv = [o.entry, o.stop, o.trigger].filter((v) => v > 0);
   for (const ln of [o.line, o.sup]) if (ln) { lv.push(lineAt(ln, Math.max(ln[0], s)), lineAt(ln, o.lineEnd !== undefined ? o.lineEnd : n)); }
-  for (const v of lv) { lo = Math.min(lo, v); hi = Math.max(hi, v); } const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
-  const X = (i) => padL + (i - s + 0.5) * (W - padL - padR) / (n - s + 3), Y = (v) => padT + (hi - v) / (hi - lo) * (Hh - padT - padB), bw = Math.max(1.5, (W - padL - padR) / (n - s + 3) * 0.62);
+  for (const v of lv) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  const LG = lo > 0 && hi / lo > 2.5, F = LG ? Math.log : (v) => v, INV = LG ? Math.exp : (v) => v;      // ราคากว้างมาก: ใช้สเกล log ให้เห็นโครงสร้าง
+  const fa0 = F(lo), fb0 = F(hi), pad = (fb0 - fa0) * 0.06, fa = fa0 - pad, fb = fb0 + pad;
+  const X = (i) => padL + (i - s + 0.5) * (W - padL - padR) / (n - s + 3), Y = (v) => padT + (fb - F(Math.max(v, LG ? lo * 0.5 : -Infinity))) / (fb - fa) * (Hh - padT - padB), bw = Math.max(1.5, (W - padL - padR) / (n - s + 3) * 0.62);
   g.fillStyle = css("--card"); g.fillRect(0, 0, W, Hh); g.font = "11px system-ui,sans-serif"; g.textBaseline = "middle";
   g.strokeStyle = css("--line"); g.lineWidth = 1; g.fillStyle = css("--mut");
-  for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4, y = Y(v); g.globalAlpha = 0.6; g.beginPath(); g.moveTo(padL, y); g.lineTo(W - padR, y); g.stroke(); g.globalAlpha = 1;
+  for (let k = 0; k <= 4; k++) { const v = INV(fa + (fb - fa) * k / 4), y = Y(v); g.globalAlpha = 0.6; g.beginPath(); g.moveTo(padL, y); g.lineTo(W - padR, y); g.stroke(); g.globalAlpha = 1;
     if (k > 0 && k < 4) { g.textAlign = "left"; g.font = "10px system-ui,sans-serif"; g.fillText(fnum(v), padL + 2, y - 7); } }
   g.font = "11px system-ui,sans-serif";
   g.textAlign = "center"; for (let k = 0; k < 4; k++) { const i = Math.round(s + (n - 1 - s) * k / 3); g.fillText(new Date(d.t[i]).toLocaleDateString("th-TH", { day: "numeric", month: "short" }), Math.min(Math.max(X(i), 26), W - padR - 20), Hh - 9); }
