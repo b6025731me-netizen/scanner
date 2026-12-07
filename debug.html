@@ -1,6 +1,6 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>debug</title></head><body><pre id="o">running...</pre><script>
 // ===== เครื่องยนต์กติกา (ต้องให้ผลตรงกับ ref_engine.py) =====
-let K = 3, WIN = 120; const TOL = 0.3, MAXSLOPE = 0.10, BUF = 0.5, BRK = 0.1, MIN_TOUCH = 3, MIN_SUP = 2, OVERLAP = 0.5, FLAT = 0.015; let SEP = 0, KEYN = false, FIT = false, CLUS = 0, TRIM = false;
+let K = 3, WIN = 120; const TOL = 0.3, MAXSLOPE = 0.10, BUF = 0.5, BRK = 0.1, MIN_TOUCH = 3, MIN_SUP = 2, OVERLAP = 0.5, FLAT = 0.015; let SEP = 0, KEYN = false, FIT = false, CLUS = 0, TRIM = false, ORD = false;
 
 function ewmWilder(x, n) {            // pandas: ewm(alpha=1/n, adjust=False, min_periods=n).mean()
   const a = 1 / n, of = 1 - a, out = new Array(x.length).fill(NaN);
@@ -25,7 +25,8 @@ function rsiArr(c, n = 14) {
   const u = ewmWilder(up, n), d = ewmWilder(dn, n);
   return u.map((v, i) => (d[i] === 0 || d[i] !== d[i] || v !== v) ? NaN : 100 - 100 / (1 + v / d[i]));
 }
-function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kPiv = 3, sep = 0, rsiDiv = false, keyN = false, win = 120, fit = false, clus = 0, trim = false) {
+function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kPiv = 3, sep = 0, rsiDiv = false, keyN = false, win = 120, fit = false, clus = 0, trim = false, ordr = false) {
+  ORD = ordr;   // true = เส้นที่เริ่มคนละจุดไม่ถูกรวมกัน และเรียงเส้น: จุดแตะมากก่อน แล้วเส้นยาวกว่า แล้วชิดปลายไส้
   TRIM = trim;   // true = ไม่นับจุดแนวรับที่เก่ากว่าช่วงแนวต้านมาก
   CLUS = clus;   // จุดกลับตัวที่ติดกันโดยราคาไม่ได้ย่อออกเกิน CLUS x ATR ถือเป็นจุดเดียว (ใช้จุดสูงสุด/ต่ำสุดของกลุ่ม)
   FIT = fit;   // true = จุดแตะเท่ากัน เลือกเส้นที่ชิดปลายไส้ที่สุด
@@ -71,9 +72,9 @@ function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kP
       if (bad) continue;
       for (let i = a; i <= t; i++) if ((c[i] - (va + m * (i - a))) * sign > tol) { bad = true; break; }
       if (bad) continue;
-      if (tc >= 2) { const key = KEYN ? r2((va + m * (t - a)) / atr[t], 1) + "|" + r2(m / atr[t], 2) : r2(va + m * (t - a), 1) + "|" + r2(m, 2); const cur = out.get(key); if (!cur || cur[0][3] < tc || (FIT && cur[0][3] === tc && fs < cur[1])) out.set(key, [[a, va, m, tc], FIT ? fs : 0]); }
+      if (tc >= 2) { const key = KEYN ? r2((va + m * (t - a)) / atr[t], 1) + "|" + r2(m / atr[t], 2) : r2(va + m * (t - a), 1) + "|" + r2(m, 2); const k2 = ORD ? a + "|" + key : key, cur = out.get(k2); if (!cur || cur[0][3] < tc || (FIT && cur[0][3] === tc && fs < cur[1])) out.set(k2, [[a, va, m, tc], FIT ? fs : 0]); }
     }
-    const v = [...out.values()]; if (FIT) v.sort((p, q) => p[1] - q[1]);
+    const v = [...out.values()]; if (ORD) v.sort((p, q) => q[0][3] - p[0][3] || p[0][0] - q[0][0] || p[1] - q[1]); else if (FIT) v.sort((p, q) => p[1] - q[1]);
     return v.map((z) => z[0]);
   }
   function touches(piv, ln, t) {
@@ -207,18 +208,21 @@ function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kP
   if (pos) Object.assign(state, { entry: epx, stop, et, touch: tch, line: eline, esup, name: ename, elen, psh, psl, pshRsi });
   return { trades, state };
 }
+if (typeof module !== "undefined") // = { runEngine, atrArr, rsiArr };
 
-const SYMS = "ACT ALGO TAO NEO STX PROVE DASH TNSR BMT PEPE GAS COW RENDER ERA RED FET ATM".split(" ");
+const SYMS = "ALGO TAO GAS COW RED ATM STX PEPE".split(" ");
 const SK = ["Channel Up","Rising Wedge","Channel Down","Ascending Triangle"];
-const CFG = [["old",[true,120,false,0,false]],["+win200",[true,200,false,0,false]],["+fit",[true,200,true,0,false]],["+clus",[true,200,true,1,false]],["now",[true,200,true,1,true]]];
+const D = i => new Date(T[i]).toISOString().slice(2,10); let T;
 (async () => { const out = [];
  for (const s of SYMS) { try {
   const r = await fetch("https://data-api.binance.vision/api/v3/klines?symbol=" + s + "USDT&interval=1w&limit=1000"); let k = await r.json(); k = k.filter(x => x[6] < Date.now());
-  const o = k.map(x => +x[1]), h = k.map(x => +x[2]), l = k.map(x => +x[3]), c = k.map(x => +x[4]), n = c.length, t0 = k.map(x => x[0]);
-  const row = [s + " n=" + n + " close=" + c[n-1]];
-  for (const [nm, p] of CFG) { const st = runEngine(o, h, l, c, 0.15, SK, null, null, 2, 0.5, false, ...p).state;
-    const w = st.watch.map(([ln, name, sup]) => name.split(" ").map(z=>z[0]).join("") + "@" + (ln[1] + ln[2] * (n - ln[0]) + 0.1 * st.atr).toPrecision(4) + "/r" + ln[3] + "s" + sup[3] + "/" + new Date(t0[ln[0]]).toISOString().slice(2,10) + "~" + new Date(t0[sup[0]]).toISOString().slice(2,10));
-    row.push("  " + nm + ": " + (st.pos ? "POS " : "") + (w.join(" | ") || "-")); }
+  const o = k.map(x => +x[1]), h = k.map(x => +x[2]), l = k.map(x => +x[3]), c = k.map(x => +x[4]), n = c.length; T = k.map(x => x[0]);
+  const row = [s + " n=" + n + " first=" + D(0) + " last=" + D(n-1) + " close=" + c[n-1]];
+  const st = runEngine(o, h, l, c, 0.15, SK, null, null, 2, 0.5, false, true, 200, true, 1, false, true).state;
+  for (const [ln, name, sup] of st.watch) row.push("  " + name + " lvl " + (ln[1] + ln[2] * (n - ln[0]) + 0.1 * st.atr).toPrecision(4) + " r" + ln[3] + " " + D(ln[0]) + " | s" + sup[3] + " " + D(sup[0]));
+  row.push("  pos " + JSON.stringify(st.pos||null).slice(0,80));
+  row.push("  HC " + (st.HC||[]).slice(-8).map(([i,v]) => D(i)+":"+(+v).toPrecision(3)).join(" "));
+  row.push("  LC " + (st.LC||[]).slice(-12).map(([i,v]) => D(i)+":"+(+v).toPrecision(3)).join(" "));
   out.push(row.join("\n")); } catch (e) { out.push(s + " ERR " + e); } }
  document.getElementById("o").textContent = out.join("\n");
 })();
