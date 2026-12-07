@@ -132,7 +132,7 @@ details{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}summary{
 </main>
 <script>
 // ===== เครื่องยนต์กติกา (ต้องให้ผลตรงกับ ref_engine.py) =====
-let K = 3, WIN = 120; const TOL = 0.3, MAXSLOPE = 0.10, BUF = 0.5, BRK = 0.1, MIN_TOUCH = 3, MIN_SUP = 2, OVERLAP = 0.5, FLAT = 0.015; let SEP = 0, KEYN = false, FIT = false, CLUS = 0, TRIM = false, ORD = false;
+let K = 3, WIN = 120; const TOL = 0.3, MAXSLOPE = 0.10, BUF = 0.5, BRK = 0.1, MIN_TOUCH = 3, MIN_SUP = 2, OVERLAP = 0.5, FLAT = 0.015; let SEP = 0, KEYN = false, FIT = false, CLUS = 0, TRIM = false, ORD = false, LASTP = false, SPK = 0;
 
 function ewmWilder(x, n) {            // pandas: ewm(alpha=1/n, adjust=False, min_periods=n).mean()
   const a = 1 / n, of = 1 - a, out = new Array(x.length).fill(NaN);
@@ -157,8 +157,10 @@ function rsiArr(c, n = 14) {
   const u = ewmWilder(up, n), d = ewmWilder(dn, n);
   return u.map((v, i) => (d[i] === 0 || d[i] !== d[i] || v !== v) ? NaN : 100 - 100 / (1 + v / d[i]));
 }
-function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kPiv = 3, sep = 0, rsiDiv = false, keyN = false, win = 120, fit = false, clus = 0, trim = false, ordr = false) {
-  ORD = ordr;   // true = เส้นที่เริ่มคนละจุดไม่ถูกรวมกัน และเรียงเส้น: จุดแตะมากก่อน แล้วเส้นยาวกว่า แล้วชิดปลายไส้
+function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kPiv = 3, sep = 0, rsiDiv = false, keyN = false, win = 120, fit = false, clus = 0, trim = false, ordr = false, lastp = false, spk = 0) {
+  ORD = ordr;
+  LASTP = lastp;   // true = แท่งล่าสุดที่ต่ำสุดใน K แท่ง นับเป็นจุดแตะแนวรับได้
+  SPK = spk;   // >0 = จุดต่ำที่ไส้ล่างยาวเกิน SPK x ATR เป็นไส้แหลม ไม่ใช้เป็นจุดแตะแนวรับ   // true = เส้นที่เริ่มคนละจุดไม่ถูกรวมกัน และเรียงเส้น: จุดแตะมากก่อน แล้วเส้นยาวกว่า แล้วชิดปลายไส้
   TRIM = trim;   // true = ไม่นับจุดแนวรับที่เก่ากว่าช่วงแนวต้านมาก
   CLUS = clus;   // จุดกลับตัวที่ติดกันโดยราคาไม่ได้ย่อออกเกิน CLUS x ATR ถือเป็นจุดเดียว (ใช้จุดสูงสุด/ต่ำสุดของกลุ่ม)
   FIT = fit;   // true = จุดแตะเท่ากัน เลือกเส้นที่ชิดปลายไส้ที่สุด
@@ -178,7 +180,11 @@ function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kP
   let pos = 0, epx = 0, stop = 0, et = 0, tch = 0, psh = 0, psl = 0, pshRsi = 0, eline = null, esup = null, ename = "", elen = 0;
   const r2 = (x, k) => Number(x.toFixed(k));
   function clusF(piv, sign, t) {
-    const p = piv.filter(q => q[0] >= t - WIN);
+    let p = piv.filter(q => q[0] >= t - WIN);
+    if (sign === -1) {
+      if (LASTP && t >= K) { let mn = Infinity; for (let z = t - K; z < t; z++) mn = Math.min(mn, l[z]); if (l[t] <= mn && (!p.length || p[p.length - 1][0] < t)) p = p.concat([[t, l[t]]]); }
+      if (SPK > 0) p = p.filter(([i]) => Math.min(o[i], c[i]) - l[i] <= SPK * atr[t]);
+    }
     if (CLUS <= 0 || !p.length) return p;
     const lim = CLUS * atr[t], opp = sign === 1 ? l : h, out = [p[0]];
     for (let k = 1; k < p.length; k++) {
@@ -353,7 +359,7 @@ const H1 = 3600 * 1000, NW = 60, TFS = ["4h", "1d", "1w"], RKEY = { "4h": "risk4
 const TF = {
   "4h": { div: true, maxSL: 0.08, label: "4H", step: 4 * H1, okx: "4H", flat: 180, note: "", risk: 0.25, min: 200 },
   "1d": { div: true, keyN: true, fit: true, clus: 1, ordr: true, skip: ["Channel Up", "Rising Wedge", "Channel Down", "Ascending Triangle"], maxSL: 0.25, label: "1D", step: 24 * H1, okx: "1Dutc", flat: 60, note: "กรอบรายวันย้อนหลังได้ราว +54% ต่อปีที่ความเสี่ยง 0.50% ต่อไม้ (100 เหรียญแรก) แต่ชนะเพียง 30% ขาดทุนสูงสุดลึกถึง -20% และปี 2022 ขาดทุน -17%", risk: 0.5, min: 150 },
-  "1w": { keyN: true, win: 200, fit: true, clus: 0.5, ordr: true, sub: "1d", nd: 7, k: 2, skip: ["Channel Up", "Rising Wedge", "Channel Down", "Ascending Triangle"], maxSL: 0.15, label: "1W", step: 168 * H1, okx: "1Wutc", flat: 26, note: "กรอบรายสัปดาห์ได้ราว +10% ต่อปีในผลทดสอบ จากเพียง 33 ไม้ (ชนะ 27%) กำไรเกือบทั้งหมดมาจากปี 2024 และไม้เดียว (XRP +40R) ตัวเลขยังเชื่อถือไม่ได้ ใช้ดูรูปแบบระยะยาวประกอบเท่านั้น", risk: 1, min: 60 } };
+  "1w": { keyN: true, win: 200, fit: true, clus: 0.5, ordr: true, lastp: true, spk: 1, sub: "1d", nd: 7, k: 2, skip: ["Channel Up", "Rising Wedge", "Channel Down", "Ascending Triangle"], maxSL: 0.15, label: "1W", step: 168 * H1, okx: "1Wutc", flat: 26, note: "กรอบรายสัปดาห์ได้ราว +13% ต่อปีในผลทดสอบ จากเพียง 34 ไม้ (ชนะ 32%) กำไรกระจุกอยู่ในไม่กี่ไม้ (ปี 2024–2025) ตัวเลขยังเชื่อถือไม่ได้ ใช้ดูรูปแบบระยะยาวประกอบเท่านั้น", risk: 1, min: 60 } };
 const PAT = { "Rectangle": "กรอบสี่เหลี่ยม", "Ascending Triangle": "สามเหลี่ยมขาขึ้น", "Descending Triangle": "สามเหลี่ยมขาลง", "Symmetrical Triangle": "สามเหลี่ยมสมมาตร",
   "Channel Down": "ช่องขาลง", "Channel Up": "ช่องขาขึ้น", "Falling Wedge": "ลิ่มขาลง", "Rising Wedge": "ลิ่มขาขึ้น", "Flag": "ธง", "Pennant": "ธงสามเหลี่ยม" };
 const patName = (n) => (PAT[n] ? PAT[n] + " (" + n + ")" : n);
@@ -502,7 +508,7 @@ async function scanTF(tf, syms, kl, prog) {
           if (!tail.c.length) tail = null;
         }
         const w = d.c.slice(-TF[tf].flat); if (Math.max(...w) / Math.min(...w) - 1 < 0.03) { R.skipped.push(s); continue; }
-        const { trades, state } = runEngine(d.o, d.h, d.l, d.c, TF[tf].maxSL, TF[tf].skip || [], sub, tail, TF[tf].k || 3, CFG.strict && tf === "4h" ? 0 : 0.5, !!TF[tf].div, !!TF[tf].keyN, TF[tf].win || 120, !!TF[tf].fit, TF[tf].clus || 0, !!TF[tf].trim, !!TF[tf].ordr);
+        const { trades, state } = runEngine(d.o, d.h, d.l, d.c, TF[tf].maxSL, TF[tf].skip || [], sub, tail, TF[tf].k || 3, CFG.strict && tf === "4h" ? 0 : 0.5, !!TF[tf].div, !!TF[tf].keyN, TF[tf].win || 120, !!TF[tf].fit, TF[tf].clus || 0, !!TF[tf].trim, !!TF[tf].ordr, !!TF[tf].lastp, TF[tf].spk || 0);
         if (state.skipLast) { if (state.skipLast.div) R.skipDiv.push(base(s)); else R.skip.push(base(s) + " (SL " + (state.skipLast.sl * 100).toFixed(0) + "%)"); }
         R.lastBar = Math.max(R.lastBar, tail ? tail.t[tail.t.length - 1] + TF[TT.sub].step - TT.step : d.t[n - 1]);
         if (state.pos) {      // เวลาที่เข้า และแท่งใหญ่ที่กำลังวิ่ง (กรณีเข้าในแท่งนั้น) สำหรับแสดงผล
@@ -782,10 +788,10 @@ const BT = {
     rows: [["จำนวนไม้", "484 (ราว 85 ไม้ต่อปี)"], ["อัตราชนะ", "30%"], ["ชนะเฉลี่ย : แพ้เฉลี่ย", "5.8R : 0.93R"], ["กำไรคาดหวังต่อไม้", "+1.31R (2021-24), +0.62R (2025-26)"], ["ผลตอบแทนเฉลี่ยต่อปี", "+53.6%"], ["ขาดทุนสูงสุดของพอร์ต", "-20.3%"], ["เดือนที่ขาดทุน", "34 จาก 69 เดือน (49%)"], ["เดือนขาดทุนเฉลี่ย / แย่สุด", "-2.1% / -6.0%"], ["เดือนกำไรเฉลี่ย / ดีสุด", "+11.4% / +67%"], ["ขาดทุนติดกันนานสุด", "7 เดือน หรือ 19 ไม้"], ["ถ้าใช้ 20 เหรียญแรก", "86 ไม้ ชนะ 37% ผลตอบแทน +8.9% ต่อปี ขาดทุนสูงสุด -5.8%"], ["ถ้าใช้ 50 เหรียญแรก", "238 ไม้ ชนะ 30% ผลตอบแทน +13.7% ต่อปี ขาดทุนสูงสุด -14.0%"], ["ก่อนแก้การหาเส้น", "313 ไม้ ชนะ 35% ผลตอบแทน +36.6% ต่อปี ขาดทุนสูงสุด -14.9% (มองไม่เห็นรูปแบบของเหรียญราคาต่ำกว่าราว 1 ดอลลาร์)"], ["ข้อควรระวัง", "กำไรส่วนใหญ่มาจากเหรียญอันดับ 51 ถึง 100 ซึ่งผันผวนสูง ถ้าตัด 2 ไม้ที่กำไรมากสุดออก ผลตอบแทนเหลือราว +44% ต่อปี ปี 2022 ขาดทุน และช่วงหลัง (2025-26) กำไรต่อไม้ลดลงเหลือครึ่งเดียว"]],
     years: [["2021", 2, "-2.8%", "+124%"], ["2022", 9, "-5.5%", "-17%"], ["2023", 4, "-6.0%", "+78%"], ["2024", 6, "-2.7%", "+133%"], ["2025", 8, "-3.9%", "+21%"], ["2026 (10 เดือน)", 5, "-5.9%", "+24%"]] },
   "1w": { head: "รูปแบบกรอบ 1W เข้าเมื่อแท่ง 1D ปิดทะลุ • Long อย่างเดียว • 60 เหรียญสภาพคล่องสูง • ก.พ. 2021 ถึง ต.ค. 2026 • เสี่ยง 1% ของพอร์ตต่อไม้ • จุดกลับตัวยืนยันด้วย 2 แท่ง • ระยะ SL ไม่เกิน 15% • เล่น 6 รูปแบบ • หาเส้นได้ทุกระดับราคา (แก้ ธ.ค. 2026)",
-    rows: [["จำนวนไม้", "33 (ราว 6 ไม้ต่อปี)"], ["อัตราชนะ", "27%"], ["กำไรรวม", "+63R"], ["ผลตอบแทนเฉลี่ยต่อปี", "+10.0%"], ["ขาดทุนสูงสุดของพอร์ต", "-7.8%"], ["มองย้อนหลัง", "200 แท่ง (ราว 4 ปี) เพื่อให้เห็นรูปแบบยาวหลายปี (แก้ ธ.ค. 2026 เดิม 120 แท่ง: 28 ไม้ +4.4% ต่อปี)"],
+    rows: [["จำนวนไม้", "34 (ราว 6 ไม้ต่อปี)"], ["อัตราชนะ", "32%"], ["กำไรรวม", "+93R"], ["ผลตอบแทนเฉลี่ยต่อปี", "+13.4%"], ["ขาดทุนสูงสุดของพอร์ต", "-7.8%"], ["มองย้อนหลัง", "200 แท่ง (ราว 4 ปี) เพื่อให้เห็นรูปแบบยาวหลายปี (แก้ ธ.ค. 2026 เดิม 120 แท่ง: 28 ไม้ +4.4% ต่อปี)"],
       ["ก่อนแก้การหาเส้น", "22 ไม้ ชนะ 27% กำไรรวม +25.6R (+4.3% ต่อปี) ขาดทุนสูงสุด -6.9%"],
       ["ข้อควรระวัง", "ค่าชุดนี้เลือกจากการลอง 96 แบบบนไม้เพียง 46 ไม้ จึงมีโอกาสสูงที่จะเข้ากับอดีตโดยบังเอิญ กำไรส่วนใหญ่มาจากไม้ XRP ปลายปี 2024 ไม้เดียว (+40R) ใช้ดูรูปแบบระยะยาวประกอบเท่านั้น"]],
-    years: [["2021", 0, "-", "0%"], ["2022", 0, "-", "0%"], ["2023", 5, "-3.0%", "-2%"], ["2024", 4, "-3.0%", "+20%"], ["2025", 2, "-1.0%", "+52%"], ["2026 (10 เดือน)", 3, "-1.0%", "-3%"]] },
+    years: [["2021", 0, "-", "0%"], ["2022", 0, "-", "0%"], ["2023", 4, "-3.0%", "-3%"], ["2024", 3, "-1.0%", "+20%"], ["2025", 2, "-3.0%", "+81%"], ["2026 (10 เดือน)", 3, "-1.0%", "-3%"]] },
 };
 const BTS = {     // ผลทดสอบเมื่อ "นับจุดแตะแบบเข้ม" (ต้องชนอีกฝั่งก่อนจึงนับครั้งใหม่)
   "4h": { head: "นับจุดแตะแบบสลับฝั่ง • กรอบ 4H พร้อมตัวกรอง BTC และ RSI ไม่ขัดแย้ง • Long อย่างเดียว • 20 เหรียญที่มูลค่าซื้อขายสูงสุด ณ เวลานั้น • ก.พ. 2021 ถึง ต.ค. 2026 • ค่าธรรมเนียม 0.05% ต่อครั้ง • เสี่ยง 0.25% ของพอร์ตต่อไม้ • ไม่นับไม้ใหญ่สุด 1 ไม้ (+111R)",
