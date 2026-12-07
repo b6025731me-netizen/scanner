@@ -678,7 +678,7 @@ function renderTF(tf) {
   if (T_.note) H.push("<div class='warn'>" + T_.note + "</div>");
   if (tf === "4h" && R.n > 20) H.push("<div class='warn'>ผลทดสอบย้อนหลังของกรอบ 4H ดีที่สุดที่ 20 เหรียญแรก เหรียญอันดับ 21 ลงไปเพิ่มกำไรน้อยแต่ขาดทุนสูงสุดลึกขึ้นมาก</div>");
   if (tf === "1d" && R.n > 100) H.push("<div class='warn'>ผลทดสอบย้อนหลังของกรอบ 1D ใช้ 100 เหรียญแรก เหรียญที่เล็กกว่านั้นให้ผลแย่ลง</div>");
-  if (tf === "1w" && R.n !== NW) H.push("<div class='warn'>ผลทดสอบย้อนหลังของกรอบ 1W ใช้ 60 เหรียญ และมีเพียง 33 ไม้ จึงยังบอกไม่ได้ว่าจำนวนเหรียญเท่าไหร่ดีกว่า</div>");
+  if (tf === "1w" && R.n !== NW) H.push("<div class='warn'>ผลทดสอบย้อนหลังของกรอบ 1W ใช้ 60 เหรียญ และมีเพียง 34 ไม้ จึงยังบอกไม่ได้ว่าจำนวนเหรียญเท่าไหร่ดีกว่า</div>");
   const rk = CFG[RKEY[tf]]; if (rk > T_.risk + 1e-9) H.push("<div class='warn'>คุณตั้งความเสี่ยงกรอบ " + T_.label + " ไว้ " + rk.toFixed(2) + "% ต่อไม้ สูงกว่าค่าที่ใช้ในผลทดสอบ (" + T_.risk.toFixed(2) + "%) ขาดทุนสูงสุดของพอร์ตจะลึกขึ้นตามสัดส่วน</div>");
   H.push("<div class='mut'>แท่ง " + (sb ? TF[sb].label : T_.label) + " ล่าสุดปิดเมื่อ " + (R.lastBar ? tfmt(R.lastBar + T_.step) : "-") + " • " + R.n + " เหรียญ • เสี่ยง " + rk.toFixed(2) + "% ต่อไม้" + (CFG.pat !== "all" ? " • แสดงเฉพาะ " + esc(PAT[CFG.pat]) : "") + "</div>");
   const rej = R.filt ? R.fresh.filter((x) => !x.f.ok) : []; if (R.filt) R.fresh = R.fresh.filter((x) => x.f.ok);
