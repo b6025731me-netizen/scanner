@@ -773,7 +773,7 @@ function drawChart(cvs, o) {
   const g = cvs.getContext("2d"); g.scale(dpr, dpr); const d = o.d, n = d.c.length, BARS = o.bars || 125, padL = 6, padR = 62, padT = 8, padB = 20;
   // ช่วงที่แสดง: เริ่มก่อนรูปแบบเล็กน้อย ไม่ให้ราคาช่วงเก่าที่ห่างมาก (เช่นช่วงเปิดเทรดใหม่) บีบรูปแบบจนแบน
   let s = Math.max(0, n - BARS);
-  if (o.line) { const ps = Math.min(o.line[0], o.sup ? o.sup[0] : o.line[0]); s = Math.max(s, Math.min(ps - 15, n - 40)); }
+  if (o.line) { const ps = Math.min(o.line[0], o.sup ? o.sup[0] : o.line[0]); s = Math.min(ps - 8, n - 40); }      // เริ่มกราฟก่อนจุดแรกของเส้นเสมอ ให้เห็นจุดแตะครบทุกจุด
   if (o.st && o.st.pos && o.st.et >= 0 && o.st.et < s) s = Math.max(0, o.st.et - 10);
   s = Math.max(0, Math.min(s, n - 1));
   let lo = Infinity, hi = -Infinity; for (let i = s; i < n; i++) { lo = Math.min(lo, d.l[i]); hi = Math.max(hi, d.h[i]); }
