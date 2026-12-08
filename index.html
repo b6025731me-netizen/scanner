@@ -121,7 +121,7 @@ details{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}summary{
       <div class="row3"><div><label for="selTop">เหรียญ 4H</label><select id="selTop"><option value="20">Top 20</option><option value="50">Top 50</option><option value="100">Top 100</option><option value="200">Top 200</option><option value="300">Top 300</option></select></div>
       <div><label for="selTopD">เหรียญ 1D</label><select id="selTopD"><option value="20">Top 20</option><option value="50">Top 50</option><option value="100">Top 100</option><option value="200">Top 200</option><option value="300">Top 300</option></select></div>
       <div><label for="selTopW">เหรียญ 1W</label><select id="selTopW"><option value="20">Top 20</option><option value="60">Top 60</option><option value="100">Top 100</option><option value="200">Top 200</option><option value="300">Top 300</option></select></div></div>
-      <label for="fExtra">เหรียญที่ต้องสแกนเสมอ (คั่นด้วยจุลภาค เช่น NAORIS, ALGO) ไม่ขึ้นกับอันดับ Top และถ้าไม่มีคู่ Spot จะดึงจาก Binance Futures แทน</label><input type="text" id="fExtra" autocapitalize="characters" spellcheck="false">
+      <label for="fExtra">เหรียญที่ต้องสแกนเสมอ (คั่นด้วยจุลภาค เช่น NAORIS, ALGO) ไม่ขึ้นกับอันดับ Top ถ้า Binance ไม่มีคู่ Spot จะดึงจาก Binance Futures หรือ Gate.io แทน</label><input type="text" id="fExtra" autocapitalize="characters" spellcheck="false">
       <label for="selPat">แสดงเฉพาะรูปแบบ</label><select id="selPat"></select>
       <div class="chk"><input type="checkbox" id="fStrict"><label for="fStrict" style="margin:0;color:inherit;font-size:14px">กรอบ 4H นับจุดแตะแบบสลับฝั่ง: ต้องชนแนวต้าน กลับไปชนแนวรับ แล้วกลับมาชนแนวต้านอีก จึงนับเป็นครั้งใหม่ (ปิด = นับเมื่อราคาย่อออกจากเส้นครึ่งทาง เหมือนกรอบอื่น)</label></div>
       <div class="chk"><input type="checkbox" id="fEarly"><label for="fEarly" style="margin:0;color:inherit;font-size:14px">กรอบ 1W: เข้าเมื่อแท่ง 1D ปิดทะลุ ไม่ต้องรอแท่งสัปดาห์ปิด</label></div>
@@ -369,7 +369,7 @@ const PAT = { "Rectangle": "กรอบสี่เหลี่ยม", "Ascend
   "Channel Down": "ช่องขาลง", "Channel Up": "ช่องขาขึ้น", "Falling Wedge": "ลิ่มขาลง", "Rising Wedge": "ลิ่มขาขึ้น", "Flag": "ธง", "Pennant": "ธงสามเหลี่ยม" };
 const patName = (n) => (PAT[n] ? PAT[n] + " (" + n + ")" : n);
 function nextClose(tf) { const st = TF[tf].step, off = tf === "1w" ? 4 * 24 * H1 : 0; return Math.ceil((Date.now() + 1000 - off) / st) * st + off; }
-const FUT = new Set();      // เหรียญที่ดึงจาก Binance Futures เพราะไม่มีคู่ Spot
+const ALT = new Map();      // เหรียญที่ไม่มีคู่ Spot บน Binance: sym -> "Futures" (Binance Futures) หรือ "Gate" (Gate.io Spot)
 let CFG = Object.assign({}, DEF), SRC = { name: null, base: null }, RES = {}, LAST = null, TIMER = null, BUSY = false, SHOWALL = false, JR = [];
 const JKEY = "ls4h_journal"; let JPIC = 10;
 function loadCfg() { try { const s = JSON.parse(localStorage.getItem("ls4h_cfg") || "{}"); for (const k in DEF) if (k in s && typeof s[k] === typeof DEF[k]) CFG[k] = s[k]; if (CFG.tf !== "all" && !TF[CFG.tf]) CFG.tf = "all"; } catch (e) { /* ไม่มีที่เก็บก็ใช้ค่าเริ่มต้น */ } }
@@ -463,16 +463,23 @@ async function klines(sym, tfk) {            // คืนเฉพาะแท�
     }
     rows = rows.filter((r) => r[0] + STEP <= now);
   } else {
-    let k;
-    if (FUT.has(sym)) k = await getJSON("https://fapi.binance.com/fapi/v1/klines?symbol=" + sym + "&interval=" + tf + "&limit=1000");
-    else {
+    let k = null;
+    if (!ALT.has(sym)) {
       try { k = await getJSON(SRC.base + "/api/v3/klines?symbol=" + sym + "&interval=" + tf + "&limit=1000"); }
-      catch (e) {      // ไม่มีคู่ Spot บน Binance: ลองดึงจากสัญญา Perp ของ Binance Futures แทน
-        if (!/HTTP 400/.test(String(e && e.message))) throw e;
-        k = await getJSON("https://fapi.binance.com/fapi/v1/klines?symbol=" + sym + "&interval=" + tf + "&limit=1000"); FUT.add(sym);
-      }
+      catch (e) { if (!/HTTP 400/.test(String(e && e.message))) throw e; }      // HTTP 400 = Binance ไม่มีคู่ Spot นี้
     }
-    rows = k.filter((r) => r[6] < now).map((r) => [+r[0], +r[1], +r[2], +r[3], +r[4], +r[7]]);
+    if (!k && ALT.get(sym) !== "Gate") {      // ลองสัญญา Perp ของ Binance Futures
+      try { k = await getJSON("https://fapi.binance.com/fapi/v1/klines?symbol=" + sym + "&interval=" + tf + "&limit=1000"); ALT.set(sym, "Futures"); } catch (e) { k = null; }
+    }
+    if (k) rows = k.filter((r) => r[6] < now).map((r) => [+r[0], +r[1], +r[2], +r[3], +r[4], +r[7]]);
+    else {      // สุดท้าย: Spot ของ Gate.io (เปิดให้เว็บดึงได้) แท่ง 1W รวมจากแท่ง 1D ให้เริ่มวันจันทร์แบบ Binance
+      const g = await getJSON("https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=" + sym.replace(/USDT$/, "_USDT") + "&interval=" + (tf === "1w" ? "1d" : tf) + "&limit=1000"); ALT.set(sym, "Gate");
+      let r1 = g.filter((r) => r[7] === "true" || r[7] === true).map((r) => [+r[0] * 1000, +r[5], +r[3], +r[4], +r[2], +r[1]]);
+      if (tf === "1w") { const W = 7 * 24 * H1, off = 4 * 24 * H1, m = new Map();
+        for (const r of r1) { const b = Math.floor((r[0] - off) / W) * W + off; const x = m.get(b); if (!x) m.set(b, [b, r[1], r[2], r[3], r[4], r[5], 1]); else { x[2] = Math.max(x[2], r[2]); x[3] = Math.min(x[3], r[3]); x[4] = r[4]; x[5] += r[5]; x[6]++; } }
+        r1 = [...m.values()].filter((x) => x[0] + W <= now).map((x) => x.slice(0, 6)); }
+      rows = r1.filter((r) => r[0] + STEP <= now);
+    }
   }
   const seen = new Set(); rows = rows.filter((r) => !seen.has(r[0]) && seen.add(r[0])).sort((a, b) => a[0] - b[0]);
   return { t: rows.map((r) => r[0]), o: rows.map((r) => r[1]), h: rows.map((r) => r[2]), l: rows.map((r) => r[3]), c: rows.map((r) => r[4]), v: rows.map((r) => r[5]) };
@@ -631,7 +638,7 @@ function freshCard(x, port) {
   if (p.tight) w.push("SL แคบกว่า 0.5% ของราคา ค่าธรรมเนียมจะกินกำไรมาก ผลทดสอบของไม้แบบนี้ไม่ดี ควรข้าม");
   if (port && port.n > CFG.maxPos) w.push("ระบบถืออยู่ " + port.n + " ไม้ เกินเพดาน " + CFG.maxPos + " ไม้ที่คุณตั้งไว้ ถ้าถือครบแล้วควรข้ามไม้นี้");
   if (port && port.expPct > CFG.maxExp) w.push("มูลค่ารวมของทุกไม้อยู่ที่ " + port.expPct.toFixed(0) + "% ของทุน เกินเพดาน " + CFG.maxExp + "% ที่คุณตั้งไว้");
-  return "<div class='card buy'><div class='top'><span class='sym'>" + esc(base(x.sym)) + "</span>" + (FUT.has(x.sym) ? "<span class='tag'>Futures</span>" : "") + "" + tfTag(tf) + (x.f ? qTag(x.f) : "") + "</div>" +
+  return "<div class='card buy'><div class='top'><span class='sym'>" + esc(base(x.sym)) + "</span>" + (ALT.has(x.sym) ? "<span class='tag'>" + ALT.get(x.sym) + "</span>" : "") + "" + tfTag(tf) + (x.f ? qTag(x.f) : "") + "</div>" +
     "<div class='grid'>" + kv("ราคาเข้า", fnum(s.entry)) + kv("ตัดขาดทุน (SL)", fnum(s.stop), "-" + p.slPct.toFixed(2) + "%") + kv("ขนาดไม้", money(p.notional), p.lev + "x • วาง " + money(p.margin)) + "</div>" +
     "<div class='mut'>" + esc(PAT[s.name] || s.name) + " • ถ้าโดน SL เสีย " + money(p.riskAmt) + " USDT (" + (p.riskAmt / CFG.equity * 100).toFixed(2) + "% ของทุน)</div>" +
     w.map((t) => "<div class='warn'>" + t + "</div>").join("") + cv({ d: x.d, st: s, line: s.line, sup: s.esup, entry: s.entry, stop: s.stop }) +
@@ -650,7 +657,7 @@ function holdWarn(x) {
 }
 function holdCard(x) {
   const s = x.st, tf = x.tf, r = (s.close - s.entry) / (s.entry - s.stop), pc = (s.close / s.entry - 1) * 100, sb = s.sub ? TF[TF[tf].sub].label : "";
-  return "<div class='card hold'><div class='top'><span class='sym'>" + esc(base(x.sym)) + "</span>" + (FUT.has(x.sym) ? "<span class='tag'>Futures</span>" : "") + "" + tfTag(tf) + (x.f && !x.f.ok ? "<span class='tag'>ไม่ผ่านตัวกรองตอนเข้า</span>" : "") +
+  return "<div class='card hold'><div class='top'><span class='sym'>" + esc(base(x.sym)) + "</span>" + (ALT.has(x.sym) ? "<span class='tag'>" + ALT.get(x.sym) + "</span>" : "") + "" + tfTag(tf) + (x.f && !x.f.ok ? "<span class='tag'>ไม่ผ่านตัวกรองตอนเข้า</span>" : "") +
     "<span class='res " + (r >= 0 ? "ok" : "bad") + "'>" + sgn(pc, 2) + "% (" + sgn(r, 2) + "R)</span></div>" +
     "<div class='grid'>" + kv("เข้าที่", fnum(s.entry)) + kv("ล่าสุด", fnum(s.close)) + kv("ตัดขาดทุน (SL)", fnum(s.stop)) + "</div>" + holdWarn(x).map((t) => "<div class='warn'>" + t + "</div>").join("") +
     "<details><summary>กราฟ จุดออก และรายละเอียด</summary><span class='tag'>เข้า " + tfmt(s.tIn) + (sb ? " (แท่ง " + sb + ")" : "") + "</span><span class='tag'>ถือ " + Math.max(0, s.n - 1 - s.et) + " แท่ง</span>" + (x.f && x.f.ok ? qTag(x.f) : "") + tags(s.touch, s.esup, s.name) +
@@ -720,7 +727,7 @@ function renderTF(tf) {
   if (R.watch.length) {
     H.push("<div class='card'><div class='scroll'><table><tr><th>เหรียญ</th><th>รูปแบบ</th><th>ต้องปิดเหนือ</th><th>ห่าง</th><th>SL ถ้าทะลุ</th></tr>" + R.watch.map((w) => watchRow(w, false)).join("") +
       "</table></div><div class='mut'>ระดับ \"ต้องปิดเหนือ\" คิดสำหรับแท่งถัดไป เส้นเอียงจึงเปลี่ยนทุกแท่ง • ต้องรอ<b>แท่งปิด</b> ราคาแตะระหว่างแท่งยังไม่นับ • เรียงจากใกล้ทะลุที่สุด</div></div>");
-    for (const w of R.watch.slice(0, SHOWALL ? 999 : 8)) H.push("<div class='card watch'><div class='top'><span class='sym'>" + esc(base(w.sym)) + "</span>" + (FUT.has(w.sym) ? "<span class='tag'>Futures</span>" : "") + "<span class='tag'>ห่าง " + sgn(w.dist, 2) + "%</span><span class='tag pat'>" + esc(PAT[w.name] || w.name) + "</span></div>" +
+    for (const w of R.watch.slice(0, SHOWALL ? 999 : 8)) H.push("<div class='card watch'><div class='top'><span class='sym'>" + esc(base(w.sym)) + "</span>" + (ALT.has(w.sym) ? "<span class='tag'>" + ALT.get(w.sym) + "</span>" : "") + "<span class='tag'>ห่าง " + sgn(w.dist, 2) + "%</span><span class='tag pat'>" + esc(PAT[w.name] || w.name) + "</span></div>" +
       "<details><summary>ดูกราฟ</summary>" + tags(w.line[3], w.sup, "") + cv({ d: w.d, st: w.st, line: w.line, sup: w.sup, trigger: w.trig, stop: w.sl }) + "</details></div>");
     if (R.watch.length > 8) H.push("<button class='btn2' onclick='SHOWALL=!SHOWALL;render()'>" + (SHOWALL ? "แสดงแค่ 8 ตัวที่ใกล้สุด" : "แสดงครบทั้ง " + R.watch.length + " ตัว") + "</button>");
   } else H.push("<div class='mut'>ยังไม่มีเหรียญที่กำลังก่อรูปแบบ</div>");
