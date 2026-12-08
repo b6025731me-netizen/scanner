@@ -1,0 +1,238 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>debug</title></head><body><pre id="o">running...</pre><script>
+// ===== เครื่องยนต์กติกา (ต้องให้ผลตรงกับ ref_engine.py) =====
+let K = 3, WIN = 120; const TOL = 0.3, MAXSLOPE = 0.10, BUF = 0.5, BRK = 0.1, MIN_TOUCH = 3, MIN_SUP = 2, OVERLAP = 0.5, FLAT = 0.015; let SEP = 0, KEYN = false, FIT = false, CLUS = 0, TRIM = false, ORD = false, LASTP = false, SPK = 0, TIP = false, CT = 0;
+
+function ewmWilder(x, n) {            // pandas: ewm(alpha=1/n, adjust=False, min_periods=n).mean()
+  const a = 1 / n, of = 1 - a, out = new Array(x.length).fill(NaN);
+  let w = x[0], nobs = (w === w) ? 1 : 0, oldwt = 1;
+  out[0] = nobs >= n ? w : NaN;
+  for (let i = 1; i < x.length; i++) {
+    const cur = x[i], isObs = cur === cur; if (isObs) nobs++;
+    if (w === w) { oldwt *= of; if (isObs) { if (w !== cur) { w = oldwt * w + a * cur; w = w / (oldwt + a); } oldwt = 1; } }
+    else if (isObs) w = cur;
+    out[i] = nobs >= n ? w : NaN;
+  }
+  return out;
+}
+function atrArr(h, l, c, n = 14) {
+  const tr = new Array(c.length);
+  for (let i = 0; i < c.length; i++) tr[i] = i === 0 ? h[0] - l[0] : Math.max(h[i] - l[i], Math.abs(h[i] - c[i - 1]), Math.abs(l[i] - c[i - 1]));
+  return ewmWilder(tr, n);
+}
+function rsiArr(c, n = 14) {
+  const up = new Array(c.length), dn = new Array(c.length);
+  for (let i = 0; i < c.length; i++) { if (i === 0) { up[i] = NaN; dn[i] = NaN; } else { const x = c[i] - c[i - 1]; up[i] = Math.max(x, 0); dn[i] = -Math.min(x, 0); } }
+  const u = ewmWilder(up, n), d = ewmWilder(dn, n);
+  return u.map((v, i) => (d[i] === 0 || d[i] !== d[i] || v !== v) ? NaN : 100 - 100 / (1 + v / d[i]));
+}
+function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kPiv = 3, sep = 0, rsiDiv = false, keyN = false, win = 120, fit = false, clus = 0, trim = false, ordr = false, lastp = false, spk = 0, tip = false, ct = 0) {
+  ORD = ordr;
+  LASTP = lastp;   // true = แท่งล่าสุดที่ต่ำสุดใน K แท่ง นับเป็นจุดแตะแนวรับได้
+  CT = ct;   // >0 = จุดแตะเท่ากันและเริ่มจุดเดียวกัน เลือกเส้นที่มีแท่งเทียนแตะ (ไส้ห่างเส้นไม่เกิน CT x ATR) มากกว่า
+  TIP = tip;   // true = จุดแตะเท่ากัน เลือกเส้นที่ปลายไส้ของจุดแตะไม่ทะลุออกไปก่อน (อยู่ปลายไส้มากที่สุด)
+  SPK = spk;   // >0 = จุดต่ำที่ไส้ล่างยาวเกิน SPK x ATR เป็นไส้แหลม ไม่ใช้เป็นจุดแตะแนวรับ   // true = เส้นที่เริ่มคนละจุดไม่ถูกรวมกัน และเรียงเส้น: จุดแตะมากก่อน แล้วเส้นยาวกว่า แล้วชิดปลายไส้
+  TRIM = trim;   // true = ไม่นับจุดแนวรับที่เก่ากว่าช่วงแนวต้านมาก
+  CLUS = clus;   // จุดกลับตัวที่ติดกันโดยราคาไม่ได้ย่อออกเกิน CLUS x ATR ถือเป็นจุดเดียว (ใช้จุดสูงสุด/ต่ำสุดของกลุ่ม)
+  FIT = fit;   // true = จุดแตะเท่ากัน เลือกเส้นที่ชิดปลายไส้ที่สุด
+  WIN = win;   // จำนวนแท่งที่มองย้อนหาจุดกลับตัว
+  KEYN = keyN;   // true = รวมเส้นที่ซ้ำกันโดยเทียบกับ ATR (ใช้ได้ทุกระดับราคา) แทนทศนิยมตายตัว
+  SEP = sep;     // 0 = นับจุดแตะใหม่เมื่อราคาไปชนอีกฝั่งก่อน, มากกว่า 0 = นับเมื่อย่อออกจากเส้นอย่างน้อยสัดส่วนนี้ของความสูงรูปแบบ
+  K = kPiv;      // จำนวนแท่งแต่ละข้างที่ใช้ยืนยันจุดกลับตัว
+  let skipLast = null;
+  const n = c.length, atr = atrArr(h, l, c), rsi = rsiArr(c);
+  const ph = new Array(n).fill(false), pl = new Array(n).fill(false);
+  for (let i = K; i < n - K; i++) {
+    let mx = -Infinity, mn = Infinity;
+    for (let j = i - K; j <= i + K; j++) { if (h[j] > mx) mx = h[j]; if (l[j] < mn) mn = l[j]; }
+    ph[i] = h[i] === mx; pl[i] = l[i] === mn;
+  }
+  const H = [], L = [], trades = []; let lines = [];
+  let pos = 0, epx = 0, stop = 0, et = 0, tch = 0, psh = 0, psl = 0, pshRsi = 0, eline = null, esup = null, ename = "", elen = 0;
+  const r2 = (x, k) => Number(x.toFixed(k));
+  function clusF(piv, sign, t) {
+    let p = piv.filter(q => q[0] >= t - WIN);
+    if (sign === -1) {
+      if (LASTP && t >= K) { let mn = Infinity; for (let z = t - K; z < t; z++) mn = Math.min(mn, l[z]); if (l[t] <= mn && (!p.length || p[p.length - 1][0] < t)) p = p.concat([[t, l[t]]]); }
+      if (SPK > 0) p = p.filter(([i]) => Math.min(o[i], c[i]) - l[i] <= SPK * atr[t]);
+    }
+    if (CLUS <= 0 || !p.length) return p;
+    const lim = CLUS * atr[t], opp = sign === 1 ? l : h, out = [p[0]];
+    for (let k = 1; k < p.length; k++) {
+      const [i, v] = p[k], [j, w] = out[out.length - 1];
+      let away;
+      if (i - j < 2) away = 0;      // วัดเฉพาะแท่งที่อยู่ระหว่างสองจุด
+      else if (sign === 1) { let mn = Infinity; for (let z = j + 1; z < i; z++) mn = Math.min(mn, opp[z]); away = Math.max(v, w) - mn; }
+      else { let mx = -Infinity; for (let z = j + 1; z < i; z++) mx = Math.max(mx, opp[z]); away = mx - Math.min(v, w); }
+      if (away <= lim) { if ((v - w) * sign > 0) out[out.length - 1] = [i, v]; }
+      else out.push([i, v]);
+    }
+    return out;
+  }
+  function build(piv, sign, t) {
+    const pts = clusF(piv, sign, t), out = new Map(), tol = TOL * atr[t];
+    for (let x = 0; x < pts.length; x++) for (let y = x + 1; y < pts.length; y++) {
+      const a = pts[x][0], va = pts[x][1], b = pts[y][0], vb = pts[y][1];
+      if (b - a < 10) continue;
+      const m = (vb - va) / (b - a);
+      if (Math.abs(m) > MAXSLOPE * atr[t]) continue;
+      let bad = false, tc = 0, fs = 0, ps = 0;
+      for (const [i, v] of pts) { if (i < a) continue; const dev = (v - (va + m * (i - a))) * sign; if (dev > tol) { bad = true; break; } if (Math.abs(dev) <= tol) { tc++; fs += Math.abs(dev); if (dev > 0) ps += dev; } }
+      if (TIP) fs = Math.floor(ps / atr[t] * 1000 + 0.5) * 1e6 + fs / atr[t];
+      if (CT > 0) { const src = sign === 1 ? h : l; let nb = 0; for (let i = a; i <= t; i++) if (Math.abs(src[i] - (va + m * (i - a))) <= CT * atr[t]) nb++; fs -= nb * 1e10; }
+      if (bad) continue;
+      for (let i = a; i <= t; i++) if ((c[i] - (va + m * (i - a))) * sign > tol) { bad = true; break; }
+      if (bad) continue;
+      if (tc >= 2) { const key = KEYN ? r2((va + m * (t - a)) / atr[t], 1) + "|" + r2(m / atr[t], 2) : r2(va + m * (t - a), 1) + "|" + r2(m, 2); const k2 = ORD ? a + "|" + key : key, cur = out.get(k2); if (!cur || cur[0][3] < tc || (FIT && cur[0][3] === tc && fs < cur[1])) out.set(k2, [[a, va, m, tc], FIT ? fs : 0]); }
+    }
+    const v = [...out.values()]; if (ORD) v.sort((p, q) => q[0][3] - p[0][3] || p[0][0] - q[0][0] || p[1] - q[1]); else if (FIT) v.sort((p, q) => p[1] - q[1]);
+    return v.map((z) => z[0]);
+  }
+  function touches(piv, ln, t) {
+    const a = ln[0], va = ln[1], m = ln[2], tol = TOL * atr[t], out = [];
+    for (const [i, v] of (CLUS > 0 ? clusF(piv, piv === H ? 1 : -1, t) : piv)) if (i >= a && i >= t - WIN && Math.abs(v - (va + m * (i - a))) <= tol) out.push(i);
+    return out;
+  }
+  function pattern(t, res) {          // รูปแบบชัดเจน -> [ชื่อ, เส้นแนวรับ] หรือ null (ต้องตรงกับ ref_engine.py)
+    const ar = res[0], vr = res[1], mr = res[2], rt = touches(H, res, t);
+    if (rt.length < 3) return null;
+    const A = atr[t]; let best = null;
+    for (const sl of build(L, -1, t)) {
+      const [as, vs, ms, tcs] = sl;
+      if (tcs < MIN_SUP || vs + ms * (t - as) >= c[t]) continue;
+      let stt = touches(L, sl, t); if (TRIM) { const lim = rt[0] - Math.floor((rt[rt.length - 1] - rt[0]) / 2); stt = stt.filter((i) => i >= lim); } if (stt.length < 2) continue;
+      const r0 = rt[0], r1 = rt[rt.length - 1], s0 = stt[0], s1 = stt[stt.length - 1];
+      const span = Math.max(r1, s1) - Math.min(r0, s0), ov = span > 0 ? (Math.min(r1, s1) - Math.max(r0, s0)) / span : 0;
+      if (ov < OVERLAP) continue;
+      const st0 = Math.max(r0, s0), beg = Math.min(r0, s0), length = t - beg;
+      const h0 = (vr + mr * (st0 - ar)) - (vs + ms * (st0 - as)), h1 = (vr + mr * (t - ar)) - (vs + ms * (t - as));
+      if (length < 15 || h0 < 1.5 * A || h1 <= 0) continue;
+      const seq = rt.map((i) => [i, 1]).concat(stt.map((i) => [i, -1])).sort((p, q) => (p[0] - q[0]) || (p[1] - q[1]));
+      let alt = 1; for (let k = 1; k < seq.length; k++) if (seq[k][1] !== seq[k - 1][1]) alt++;
+      if (alt < 4) continue;
+      // นับการแตะแยกกันเมื่อราคาย่อออกจากเส้นอย่างน้อย SEP ของความสูงรูปแบบ (เปลี่ยนทิศชัดเจน ไม่ต้องถึงอีกฝั่ง)
+      let gr, gs;
+      if (SEP > 0) {
+        const rv = (k) => vr + mr * (k - ar), sv = (k) => vs + ms * (k - as); gr = 1; gs = 1;
+        for (let q = 1; q < rt.length; q++) { let k = rt[q - 1]; for (let j = rt[q - 1]; j <= rt[q]; j++) if (l[j] < l[k]) k = j; if (rv(k) - l[k] >= SEP * (rv(k) - sv(k))) gr++; }
+        for (let q = 1; q < stt.length; q++) { let k = stt[q - 1]; for (let j = stt[q - 1]; j <= stt[q]; j++) if (h[j] > h[k]) k = j; if (h[k] - sv(k) >= SEP * (rv(k) - sv(k))) gs++; }
+      } else { gr = 0; for (let k = 0; k < seq.length; k++) if (seq[k][1] === 1 && (k === 0 || seq[k - 1][1] !== 1)) gr++; gs = alt - gr; }
+      if (gr < MIN_TOUCH || gs < MIN_SUP) continue;
+      const nr = mr / A, ns = ms / A; let name = null;
+      if (Math.abs(nr) < FLAT && Math.abs(ns) < FLAT) name = "Rectangle";
+      else if (Math.abs(nr) < FLAT && ns >= FLAT) name = "Ascending Triangle";
+      else if (nr <= -FLAT && Math.abs(ns) < FLAT) name = "Descending Triangle";
+      else if (nr <= -FLAT && ns >= FLAT) name = "Symmetrical Triangle";
+      else if (nr < 0 && ns < 0) name = Math.abs(nr - ns) < 0.02 ? "Channel Down" : (ns > nr ? "Falling Wedge" : null);
+      else if (nr > 0 && ns > 0) name = Math.abs(nr - ns) < 0.02 ? "Channel Up" : (ns > nr ? "Rising Wedge" : null);
+      if (name === null) continue;
+      let lo = c[0]; if (beg > 0) { lo = Infinity; for (let i = Math.max(0, beg - 20); i <= beg; i++) if (c[i] < lo) lo = c[i]; }
+      if (length <= 40 && c[beg] - lo >= 5 * A) {
+        if (name === "Channel Down" || name === "Rectangle" || name === "Falling Wedge") name = "Flag";
+        else if (name.endsWith("Triangle")) name = "Pennant";
+      }
+      if (best === null || ov > best[0] || (ov === best[0] && tcs > best[1])) best = [ov, tcs, name, sl, length];
+    }
+    return best === null || skip.includes(best[2]) ? null : [best[2], best[3], best[4]];
+  }
+  // เข้าด้วยแท่งกรอบเล็กที่ปิดทะลุเส้นของกรอบใหญ่ ใช้เส้นที่รู้ ณ สิ้นแท่ง t-1 เท่านั้น  sb = { c: [], l: [] } ของแท่งกรอบเล็กในแท่งใหญ่ t
+  let kindSub = false, fwl = Infinity, eSub = -1;
+  const trySub = (t, sb, upto, nd) => {
+    const a1 = atr[t - 1];
+    for (let j = 0; j < upto; j++) {
+      const cd = sb.c[j], frac = (j + 1) / nd; let best = null;
+      for (const ln of lines) {
+        const [a, va, m, tc] = ln, lv = va + m * (t - 1 + frac - a), lvp = va + m * (t - 1 - a);
+        if (cd - lv > BRK * a1 && c[t - 1] - lvp <= BRK * a1 && tc >= MIN_TOUCH && (best === null || tc > best[3])) best = [a, va, m, tc, lv];
+      }
+      if (best) {
+        const pt = pattern(t - 1, best);
+        if (pt) { const st = best[4] - BUF * a1; if (cd > st && (cd - st) / cd <= maxSL) return { j, cd, st, best, pt }; }
+        return null;
+      }
+    }
+    return null;
+  };
+  const enterSub = (t, r, sb) => {
+    pos = 1; epx = r.cd; stop = r.st; et = t; tch = r.best[3]; eline = r.best.slice(0, 4); esup = r.pt[1]; ename = r.pt[0]; elen = r.pt[2]; kindSub = true; eSub = r.j;
+    psh = H[H.length - 1][1]; pshRsi = rsi[H[H.length - 1][0]]; psl = L[L.length - 1][1];
+    fwl = Infinity; for (let k = r.j + 1; k < sb.l.length; k++) if (sb.l[k] < fwl) fwl = sb.l[k];
+  };
+  for (let t = 1; t < n; t++) {
+    if (sub && !pos && t >= 2 && sub[t] && atr[t - 1] === atr[t - 1] && rsi[t - 1] === rsi[t - 1] && H.length && L.length) {
+      const r = trySub(t, sub[t], sub[t].c.length - 1, sub[t].c.length); if (r) enterSub(t, r, sub[t]);
+    }
+    const i = t - K; let newH = false, newL = false;
+    if (i >= K) { if (ph[i]) { H.push([i, h[i]]); newH = true; } if (pl[i]) { L.push([i, l[i]]); newL = true; } }
+    if (atr[t] !== atr[t] || rsi[t] !== rsi[t] || atr[t - 1] !== atr[t - 1]) continue;
+    if (pos) {
+      let why = null, px = null;
+      if (t === et && kindSub) { if (fwl <= stop) { why = "SL"; px = stop; } }
+      else if (l[t] <= stop) { why = "SL"; px = Math.min(stop, o[t]); }
+      if (!why) {
+        if (newL && L.length >= 2 && L[L.length - 1][1] < psl) why = "Lower Low";
+        else if (newH && H.length >= 2) {
+          const lh = H[H.length - 1];
+          if (lh[1] < psh) why = "Lower High";
+          else if (rsi[lh[0]] < pshRsi && lh[0] > et) why = "RSI divergence";
+        }
+        if (newH) { psh = H[H.length - 1][1]; pshRsi = rsi[H[H.length - 1][0]]; }
+        if (newL) psl = L[L.length - 1][1];
+        px = c[t];
+      }
+      if (why) { trades.push({ et, xt: t, entry: epx, exit: px, stop, why, touch: tch, name: ename, len: elen, sub: kindSub }); pos = 0; }
+      continue;
+    }
+    if (newH) lines = build(H, 1, t);
+    if (!H.length || !L.length) continue;
+    let best = null; const keep = [];
+    for (const ln of lines) {
+      const [a, va, m, tc] = ln, lv = va + m * (t - a), lvp = va + m * (t - 1 - a);
+      if (c[t] - lv > BRK * atr[t] && c[t - 1] - lvp <= BRK * atr[t]) { if (tc >= MIN_TOUCH && (best === null || tc > best[3])) best = [a, va, m, tc, lv]; }
+      else if (c[t] - lv <= TOL * atr[t]) keep.push(ln);
+    }
+    lines = keep;
+    // RSI ขัดแย้งกับราคาตอนทะลุ (ราคาสูงกว่าจุดสูงที่ยืนยันแล้วล่าสุด แต่ RSI ต่ำกว่า RSI ที่จุดนั้น): ไม่เข้า
+    if (best && rsiDiv && h[t] > H[H.length - 1][1] && rsi[t] < rsi[H[H.length - 1][0]]) { if (t === n - 1) skipLast = { div: true, name: "" }; best = null; }
+    const pt = best ? pattern(t, best) : null;
+    if (best && pt) {
+      const st = best[4] - BUF * atr[t];
+      if (c[t] > st && (c[t] - st) / c[t] > maxSL) { if (t === n - 1) skipLast = { sl: (c[t] - st) / c[t], name: pt[0] }; }
+      else if (c[t] > st) {
+        pos = 1; kindSub = false; eSub = -1; epx = c[t]; stop = st; et = t; tch = best[3]; eline = best.slice(0, 4); esup = pt[1]; ename = pt[0]; elen = pt[2];
+        psh = H[H.length - 1][1]; pshRsi = rsi[H[H.length - 1][0]]; psl = L[L.length - 1][1];
+      }
+    }
+  }
+  const t = n - 1; let watch = [];
+  if (!pos && atr[t] === atr[t] && L.length) for (const ln of lines) if (ln[3] >= MIN_TOUCH) { const pt = pattern(t, ln); if (pt) watch.push([ln, pt[0], pt[1]]); }
+  // แท่งใหญ่ที่กำลังวิ่งอยู่: tail = { c: [], l: [], nd } ของแท่งกรอบเล็กที่ปิดแล้วในแท่งนั้น
+  let fresh = !!pos && et === n - 1 && !kindSub && !(tail && tail.c.length), slHit = false;
+  if (tail && tail.c.length) {
+    if (pos) { for (const v of tail.l) if (v <= stop) slHit = true; }
+    else if (n >= 2 && atr[n - 1] === atr[n - 1] && rsi[n - 1] === rsi[n - 1] && H.length && L.length) {
+      const r = trySub(n, tail, tail.c.length, tail.nd);
+      if (r) { enterSub(n, r, tail); fresh = r.j === tail.c.length - 1; if (fwl <= stop) slHit = true; watch = []; }
+    }
+  }
+  const state = { skipLast, n, close: tail && tail.c.length ? tail.c[tail.c.length - 1] : c[t], atr: atr[t], rsi: rsi[t], pos, watch, H, L, HC: CLUS > 0 ? clusF(H, 1, t) : H, LC: CLUS > 0 ? clusF(L, -1, t) : L, fresh, slHit, sub: kindSub, eSub };
+  if (pos) Object.assign(state, { entry: epx, stop, et, touch: tch, line: eline, esup, name: ename, elen, psh, psl, pshRsi });
+  return { trades, state };
+}
+
+const SK = ["Channel Up","Rising Wedge","Channel Down","Ascending Triangle"];
+(async () => { const out = []; try {
+  const g = await (await fetch("https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=NAORIS_USDT&interval=1d&limit=1000")).json();
+  const r1 = g.filter((r) => r[7] === "true" || r[7] === true).map((r) => [+r[0] * 1000, +r[5], +r[3], +r[4], +r[2], +r[1]]);
+  const o = r1.map(r=>r[1]), h = r1.map(r=>r[2]), l = r1.map(r=>r[3]), c = r1.map(r=>r[4]), n = c.length, T = r1.map(r=>r[0]);
+  const D = i => new Date(T[i]).toISOString().slice(2,10);
+  out.push("n=" + n + " first " + D(0) + " last " + D(n-1) + " close " + c[n-1] + " raw0 " + JSON.stringify(g[g.length-1]));
+  out.push("last 5: " + r1.slice(-5).map(r=>D(r1.indexOf(r))+" "+r.slice(1,5).join(",")).join(" | "));
+  const R = runEngine(o, h, l, c, 0.25, SK, null, null, 3, 0.5, true, true, 120, true, 1, false, true, false, 0, true, 0.15); const st = R.state;
+  out.push("pos " + (st.pos ? "YES et=" + D(st.et) : "no") + " watch " + st.watch.length + " skipLast " + JSON.stringify(st.skipLast) + " atr " + st.atr);
+  const ok=(ln,sg)=>{let mx=-9;for(let i=Math.max(0,ln[0]);i<n;i++)mx=Math.max(mx,(c[i]-(ln[1]+ln[2]*(i-ln[0])))*sg/st.atr);return mx;};
+  for (const [ln, name, sup] of st.watch) out.push("   " + name + " res " + D(ln[0]) + " tc" + ln[3] + " rmax " + ok(ln,1).toFixed(2) + " | sup " + D(sup[0]) + " tc" + sup[3] + " smax " + ok(sup,-1).toFixed(2));
+  const w = c.slice(-60); out.push("flat range " + (Math.max(...w)/Math.min(...w)-1).toFixed(3));
+ } catch (e) { out.push("ERR " + e + " " + e.stack); }
+ document.getElementById("o").textContent = out.join("\n");
+})();
+</script></body></html>
