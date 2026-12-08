@@ -220,7 +220,7 @@ function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kP
 }
 
 const SK = ["Channel Up","Rising Wedge","Channel Down","Ascending Triangle"];
-(async () => { const out = [];
+(async () => { const out = []; try {
  for (const s of ["ZRO"]) {
   const r = await fetch("https://data-api.binance.vision/api/v3/klines?symbol=" + s + "USDT&interval=1w&limit=1000"); let k = await r.json(); k = k.filter(x => x[6] < Date.now());
   const o = k.map(x => +x[1]), h = k.map(x => +x[2]), l = k.map(x => +x[3]), c = k.map(x => +x[4]), n = c.length, T = k.map(x => x[0]);
@@ -231,6 +231,7 @@ const SK = ["Channel Up","Rising Wedge","Channel Down","Ascending Triangle"];
   for (let i = ln[0]; i < n; i++) { const lv = ln[1] + ln[2] * (i - ln[0]); const d = c[i] - lv; if (d > 0 || h[i] - lv > 0) out.push(D(i) + " close-line " + d.toFixed(3) + " high-line " + (h[i]-lv).toFixed(3) + " line " + lv.toFixed(3)); }
   out.push("tm keys " + Object.keys(st).join(","));
  }
+ } catch (e) { out.push("ERR " + e + " " + e.stack); }
  document.getElementById("o").textContent = out.join("\n");
 })();
 </script></body></html>
