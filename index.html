@@ -755,7 +755,7 @@ function drawChart(cvs, o) {
   const lineAt = (ln, i) => ln[1] + ln[2] * (i - ln[0]); const lv = [o.entry, o.stop, o.trigger].filter((v) => v > 0);
   for (const ln of [o.line, o.sup]) if (ln) { lv.push(lineAt(ln, Math.max(ln[0], s)), lineAt(ln, o.lineEnd !== undefined ? o.lineEnd : n)); }
   for (const v of lv) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
-  const LG = lo > 0 && hi / lo > 2.5, F = LG ? Math.log : (v) => v, INV = LG ? Math.exp : (v) => v;      // ราคากว้างมาก: ใช้สเกล log ให้เห็นโครงสร้าง
+  const LG = false, F = LG ? Math.log : (v) => v, INV = LG ? Math.exp : (v) => v;      // สเกลราคาปกติเหมือน Binance/TradingView: เส้นตรงที่ engine ใช้จึงเห็นเป็นเส้นตรงตรงกัน (สเกล log ทำให้เส้นเพี้ยน)
   const fa0 = F(lo), fb0 = F(hi), pad = (fb0 - fa0) * 0.06, fa = fa0 - pad, fb = fb0 + pad;
   const X = (i) => padL + (i - s + 0.5) * (W - padL - padR) / (n - s + 3), Y = (v) => padT + (fb - F(Math.max(v, LG ? lo * 0.5 : -Infinity))) / (fb - fa) * (Hh - padT - padB), bw = Math.max(1.5, (W - padL - padR) / (n - s + 3) * 0.62);
   g.fillStyle = css("--card"); g.fillRect(0, 0, W, Hh); g.font = "11px system-ui,sans-serif"; g.textBaseline = "middle";
