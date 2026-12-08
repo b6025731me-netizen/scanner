@@ -623,7 +623,11 @@ function exitList(s) {
   return "<ul><li>ราคาแตะ SL " + fnum(s.stop) + "</li><li>Lower Low: จุดต่ำใหม่ที่ยืนยันแล้ว ต่ำกว่า " + fnum(s.psl) + "</li><li>Lower High: จุดสูงใหม่ที่ยืนยันแล้ว ต่ำกว่า " + fnum(s.psh) +
     "</li><li>RSI divergence: จุดสูงใหม่สูงกว่า " + fnum(s.psh) + " แต่ RSI ต่ำกว่า " + s.pshRsi.toFixed(1) + "</li></ul>";
 }
-function tags(touch, sup, name) { return (name ? "<span class='tag pat'>" + esc(patName(name)) + "</span>" : "") + "<span class='tag'>แนวต้านแตะ " + touch + " จุด</span>" + (sup ? "<span class='tag'>แนวรับแตะ " + sup[3] + " จุด</span>" : ""); }
+const EXACT = 0.1;      // จุดที่ไส้ห่างเส้นไม่เกิน 0.1 ATR ถือว่าแตะเส้นจริง (ใช้แสดงผลอย่างเดียว ไม่เปลี่ยนการเทรด)
+function onLine(ln, piv, atr) { if (!ln || !piv) return null; let k = 0; for (const [i, v] of piv) if (i >= ln[0] && Math.abs(v - (ln[1] + ln[2] * (i - ln[0]))) <= EXACT * atr) k++; return k; }
+function tags(touch, sup, name, ex) {
+  const x = (k) => (k === null || k === undefined ? "" : " (ชิดเส้น " + k + ")");
+  return (name ? "<span class='tag pat'>" + esc(patName(name)) + "</span>" : "") + "<span class='tag'>แนวต้านแตะ " + touch + " จุด" + x(ex && ex[0]) + "</span>" + (sup ? "<span class='tag'>แนวรับแตะ " + sup[3] + " จุด" + x(ex && ex[1]) + "</span>" : ""); }
 const patOK = (name) => CFG.pat === "all" || CFG.pat === name;
 const sgn = (v, k = 1) => (v >= 0 ? "+" : "") + v.toFixed(k);
 const tfTag = (tf) => "<span class='tag tf'>" + TF[tf].label + "</span>";
@@ -729,7 +733,7 @@ function renderTF(tf) {
     H.push("<div class='card'><div class='scroll'><table><tr><th>เหรียญ</th><th>รูปแบบ</th><th>ต้องปิดเหนือ</th><th>ห่าง</th><th>SL ถ้าทะลุ</th></tr>" + R.watch.map((w) => watchRow(w, false)).join("") +
       "</table></div><div class='mut'>ระดับ \"ต้องปิดเหนือ\" คิดสำหรับแท่งถัดไป เส้นเอียงจึงเปลี่ยนทุกแท่ง • ต้องรอ<b>แท่งปิด</b> ราคาแตะระหว่างแท่งยังไม่นับ • เรียงจากใกล้ทะลุที่สุด</div></div>");
     for (const w of R.watch.slice(0, SHOWALL ? 999 : 8)) H.push("<div class='card watch'><div class='top'><span class='sym'>" + esc(base(w.sym)) + "</span>" + (ALT.has(w.sym) ? "<span class='tag'>" + ALT.get(w.sym) + "</span>" : "") + "<span class='tag'>ห่าง " + sgn(w.dist, 2) + "%</span><span class='tag pat'>" + esc(PAT[w.name] || w.name) + "</span></div>" +
-      "<details><summary>ดูกราฟ</summary>" + tags(w.line[3], w.sup, "") + cv({ d: w.d, st: w.st, line: w.line, sup: w.sup, trigger: w.trig, stop: w.sl }) + "</details></div>");
+      "<details><summary>ดูกราฟ</summary>" + tags(w.line[3], w.sup, "", [onLine(w.line, w.st.HC || w.st.H, w.st.atr), onLine(w.sup, w.st.LC || w.st.L, w.st.atr)]) + cv({ d: w.d, st: w.st, line: w.line, sup: w.sup, trigger: w.trig, stop: w.sl }) + "</details></div>");
     if (R.watch.length > 8) H.push("<button class='btn2' onclick='SHOWALL=!SHOWALL;render()'>" + (SHOWALL ? "แสดงแค่ 8 ตัวที่ใกล้สุด" : "แสดงครบทั้ง " + R.watch.length + " ตัว") + "</button>");
   } else H.push("<div class='mut'>ยังไม่มีเหรียญที่กำลังก่อรูปแบบ</div>");
   if (R.short && R.short.length) H.push("<div class='mut'>ข้ามเพราะเหรียญใหม่ ข้อมูลยังไม่พอสำหรับกรอบ " + T_.label + ": " + esc(R.short.join(", ")) + "</div>");
@@ -793,7 +797,10 @@ function drawChart(cvs, o) {
   for (let i = s; i < n; i++) { const c = d.c[i] >= d.o[i] ? up : dn; g.strokeStyle = c; g.fillStyle = c; g.beginPath(); g.moveTo(X(i), Y(d.h[i])); g.lineTo(X(i), Y(d.l[i])); g.stroke();
     const y1 = Y(Math.max(d.o[i], d.c[i])), y2 = Y(Math.min(d.o[i], d.c[i])); g.fillRect(X(i) - bw / 2, y1, bw, Math.max(1, y2 - y1)); }
   const seg = (ln, col, piv, sign) => { if (!ln) return; const a = Math.max(ln[0], s); g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); const b = o.lineEnd !== undefined ? Math.max(a + 1, o.lineEnd) : n; g.moveTo(X(a), Y(lineAt(ln, a))); g.lineTo(X(b), Y(lineAt(ln, b))); g.stroke();
-    g.lineWidth = 2; for (const [i, v] of piv) if (i >= a && Math.abs(v - lineAt(ln, i)) <= TOL * o.st.atr) { g.beginPath(); g.arc(X(i), Y(v), 5, 0, 6.3); g.stroke(); } };
+    g.lineWidth = 2; for (const [i, v] of piv) { const dv = Math.abs(v - lineAt(ln, i)); if (i < a || dv > TOL * o.st.atr) continue;
+      const on = dv <= EXACT * o.st.atr;      // วงกลมทึบ = ไส้แตะเส้นจริง, วงกลมจางเส้นประ = ใกล้เส้นแต่ไม่ได้แตะ (ยังนับเป็นจุดแตะตามกติกา)
+      g.globalAlpha = on ? 1 : 0.45; g.setLineDash(on ? [] : [3, 3]); g.beginPath(); g.arc(X(i), Y(v), 5, 0, 6.3); g.stroke(); if (on) { g.globalAlpha = 0.35; g.fillStyle = col; g.fill(); }
+      g.globalAlpha = 1; g.setLineDash([]); } };
   seg(o.line, css("--res"), o.st.HC || o.st.H, 1); seg(o.sup, css("--sup"), o.st.LC || o.st.L, -1);      // วงกลม = จุดแตะที่นับจริง (กรอบที่รวมจุดชิดกัน แสดงจุดเดียว)
   const hl = (v, col, txt, dash, dy = 0) => { if (!(v > 0)) return; g.strokeStyle = col; g.lineWidth = 1.2; g.setLineDash(dash); g.beginPath(); g.moveTo(padL, Y(v)); g.lineTo(W - padR, Y(v)); g.stroke(); g.setLineDash([]);
     g.fillStyle = col; g.textAlign = "left"; g.font = "bold 10px system-ui,sans-serif"; g.fillText(txt, W - padR + 3, Y(v) - 6 + dy); g.font = "10px system-ui,sans-serif"; g.fillText(fnum(v), W - padR + 3, Y(v) + 6 + dy); };
