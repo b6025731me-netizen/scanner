@@ -121,6 +121,7 @@ details{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}summary{
       <div class="row3"><div><label for="selTop">เหรียญ 4H</label><select id="selTop"><option value="20">Top 20</option><option value="50">Top 50</option><option value="100">Top 100</option><option value="200">Top 200</option><option value="300">Top 300</option></select></div>
       <div><label for="selTopD">เหรียญ 1D</label><select id="selTopD"><option value="20">Top 20</option><option value="50">Top 50</option><option value="100">Top 100</option><option value="200">Top 200</option><option value="300">Top 300</option></select></div>
       <div><label for="selTopW">เหรียญ 1W</label><select id="selTopW"><option value="20">Top 20</option><option value="60">Top 60</option><option value="100">Top 100</option><option value="200">Top 200</option><option value="300">Top 300</option></select></div></div>
+      <label for="fExtra">เหรียญที่ต้องสแกนเสมอ (คั่นด้วยจุลภาค เช่น NAORIS, ALGO) ไม่ขึ้นกับอันดับ Top และถ้าไม่มีคู่ Spot จะดึงจาก Binance Futures แทน</label><input type="text" id="fExtra" autocapitalize="characters" spellcheck="false">
       <label for="selPat">แสดงเฉพาะรูปแบบ</label><select id="selPat"></select>
       <div class="chk"><input type="checkbox" id="fStrict"><label for="fStrict" style="margin:0;color:inherit;font-size:14px">กรอบ 4H นับจุดแตะแบบสลับฝั่ง: ต้องชนแนวต้าน กลับไปชนแนวรับ แล้วกลับมาชนแนวต้านอีก จึงนับเป็นครั้งใหม่ (ปิด = นับเมื่อราคาย่อออกจากเส้นครึ่งทาง เหมือนกรอบอื่น)</label></div>
       <div class="chk"><input type="checkbox" id="fEarly"><label for="fEarly" style="margin:0;color:inherit;font-size:14px">กรอบ 1W: เข้าเมื่อแท่ง 1D ปิดทะลุ ไม่ต้องรอแท่งสัปดาห์ปิด</label></div>
@@ -358,7 +359,7 @@ const STOCKS = new Set(["NVDA","TSLA","AAPL","MSFT","AMZN","GOOGL","GOOG","META"
   "SPCX","SOXL","TQQQ","SQQQ","SPXL","NVDL","TSLL","GLD","SLV","IBIT","NFLX","MU","AVGO","ORCL","BABA","TSM","UBER","GME","IBM","JPM","DIS","NKE","PYPL","SMCI","ARM"]);
 const LEV = ["UP","DOWN","BULL","BEAR"];
 const BINANCE = ["https://data-api.binance.vision","https://api.binance.com","https://api1.binance.com"];
-const DEF = { equity: 1000, risk4: 0.25, risk1d: 0.5, risk1w: 1, maxLev: 10, fee: 0.05, nCoins: 20, nCoinsD: 100, nCoinsW: 60, maxPos: 10, maxExp: 150, auto: true, tf: "all", pat: "all", filt: true, early: true, strict: true };
+const DEF = { equity: 1000, risk4: 0.25, risk1d: 0.5, risk1w: 1, maxLev: 10, fee: 0.05, nCoins: 20, nCoinsD: 100, nCoinsW: 60, maxPos: 10, maxExp: 150, auto: true, tf: "all", pat: "all", filt: true, early: true, strict: true, extra: "NAORIS" };
 const H1 = 3600 * 1000, NW = 60, TFS = ["4h", "1d", "1w"], RKEY = { "4h": "risk4", "1d": "risk1d", "1w": "risk1w" };
 const TF = {
   "4h": { div: true, maxSL: 0.08, label: "4H", step: 4 * H1, okx: "4H", flat: 180, note: "", risk: 0.25, min: 200 },
@@ -368,6 +369,7 @@ const PAT = { "Rectangle": "กรอบสี่เหลี่ยม", "Ascend
   "Channel Down": "ช่องขาลง", "Channel Up": "ช่องขาขึ้น", "Falling Wedge": "ลิ่มขาลง", "Rising Wedge": "ลิ่มขาขึ้น", "Flag": "ธง", "Pennant": "ธงสามเหลี่ยม" };
 const patName = (n) => (PAT[n] ? PAT[n] + " (" + n + ")" : n);
 function nextClose(tf) { const st = TF[tf].step, off = tf === "1w" ? 4 * 24 * H1 : 0; return Math.ceil((Date.now() + 1000 - off) / st) * st + off; }
+const FUT = new Set();      // เหรียญที่ดึงจาก Binance Futures เพราะไม่มีคู่ Spot
 let CFG = Object.assign({}, DEF), SRC = { name: null, base: null }, RES = {}, LAST = null, TIMER = null, BUSY = false, SHOWALL = false, JR = [];
 const JKEY = "ls4h_journal"; let JPIC = 10;
 function loadCfg() { try { const s = JSON.parse(localStorage.getItem("ls4h_cfg") || "{}"); for (const k in DEF) if (k in s && typeof s[k] === typeof DEF[k]) CFG[k] = s[k]; if (CFG.tf !== "all" && !TF[CFG.tf]) CFG.tf = "all"; } catch (e) { /* ไม่มีที่เก็บก็ใช้ค่าเริ่มต้น */ } }
@@ -400,6 +402,10 @@ async function getJSON(url, ms = 15000) {      // จับเวลาเอง
 async function pickSource() {
   for (const b of BINANCE) { try { await getJSON(b + "/api/v3/time", 6000); SRC = { name: "Binance", base: b }; return; } catch (e) { /* ลองตัวถัดไป */ } }
   await getJSON("https://www.okx.com/api/v5/public/time", 6000); SRC = { name: "OKX", base: "okx" };
+}
+function extraSyms() {
+  return String(CFG.extra || "").toUpperCase().split(/[\s,]+/).map((x) => x.replace(/[^A-Z0-9]/g, "")).filter(Boolean)
+    .map((x) => (SRC.base === "okx" ? (x.endsWith("USDT") ? x.slice(0, -4) : x) + "-USDT" : (x.endsWith("USDT") ? x : x + "USDT")));
 }
 async function topSymbols(n) {
   let rows;
@@ -457,7 +463,15 @@ async function klines(sym, tfk) {            // คืนเฉพาะแท�
     }
     rows = rows.filter((r) => r[0] + STEP <= now);
   } else {
-    const k = await getJSON(SRC.base + "/api/v3/klines?symbol=" + sym + "&interval=" + tf + "&limit=1000");
+    let k;
+    if (FUT.has(sym)) k = await getJSON("https://fapi.binance.com/fapi/v1/klines?symbol=" + sym + "&interval=" + tf + "&limit=1000");
+    else {
+      try { k = await getJSON(SRC.base + "/api/v3/klines?symbol=" + sym + "&interval=" + tf + "&limit=1000"); }
+      catch (e) {      // ไม่มีคู่ Spot บน Binance: ลองดึงจากสัญญา Perp ของ Binance Futures แทน
+        if (!/HTTP 400/.test(String(e && e.message))) throw e;
+        k = await getJSON("https://fapi.binance.com/fapi/v1/klines?symbol=" + sym + "&interval=" + tf + "&limit=1000"); FUT.add(sym);
+      }
+    }
     rows = k.filter((r) => r[6] < now).map((r) => [+r[0], +r[1], +r[2], +r[3], +r[4], +r[7]]);
   }
   const seen = new Set(); rows = rows.filter((r) => !seen.has(r[0]) && seen.add(r[0])).sort((a, b) => a[0] - b[0]);
@@ -524,7 +538,9 @@ async function scanTF(tf, syms, kl, prog) {
         if (state.pos) (state.fresh ? R.fresh : R.hold).push({ sym: s, tf, d, st: state, f: R.score ? checks(d, state.et, btc, state.elen, tf, R.filt) : null });
         else if (state.watch.length) {
           let best = null;
+          const okLn = (ln, sg) => { const tl = 0.3 * state.atr; for (let i = Math.max(0, ln[0]); i < n; i++) if ((d.c[i] - (ln[1] + ln[2] * (i - ln[0]))) * sg > tl) return false; return true; };
           for (const [ln, name, sup] of state.watch) {
+            if (!okLn(ln, 1) || (sup && !okLn(sup, -1))) continue;      // เส้นที่ราคาปิดทะลุไปแล้ว (เส้นผ่านเนื้อเทียน) ไม่แสดง
             const lv = ln[1] + ln[2] * (n - ln[0]), trig = lv + BRK * state.atr, dist = (trig / state.close - 1) * 100;
             if (!best || (!TF[tf].ordr && dist < best.dist)) best = { sym: s, tf, d, st: state, line: ln, sup, name, trig, sl: lv - BUF * state.atr, dist };
           }
@@ -544,7 +560,8 @@ async function scan() {
   try {
     st("กำลังเชื่อมต่อแหล่งข้อมูล..."); await pickSource();
     st("กำลังเลือกเหรียญ..."); const all = await topSymbols(300), cl = (v) => Math.max(1, Math.min(300, Math.floor(v)));
-    const lists = { "4h": all.slice(0, cl(CFG.nCoins)), "1d": all.slice(0, cl(CFG.nCoinsD)), "1w": all.slice(0, cl(CFG.nCoinsW)) };
+    const ex = extraSyms(), add = (a) => a.concat(ex.filter((x) => !a.includes(x)));      // เหรียญที่ผู้ใช้เพิ่มเอง: สแกนทุกกรอบเสมอ ไม่ขึ้นกับอันดับ
+    const lists = { "4h": add(all.slice(0, cl(CFG.nCoins))), "1d": add(all.slice(0, cl(CFG.nCoinsD))), "1w": add(all.slice(0, cl(CFG.nCoinsW))) };
     const cache = new Map(), kl = (s, tf) => { const k = tf + "|" + s; if (!cache.has(k)) cache.set(k, klines(s, tf)); return cache.get(k); }, out = {};
     for (const tf of TFS) out[tf] = await scanTF(tf, lists[tf], kl, (dn) => st("กำลังสแกนกรอบ " + TF[tf].label + " " + dn + "/" + lists[tf].length + " เหรียญ..."));
     RES = out; RES.at = Date.now(); RES.src = SRC.name; DATA = new Map(); for (const [k, pr] of cache) { try { DATA.set(k, await pr); } catch (e) { /* เหรียญที่ดึงไม่ได้ */ } } journalUpdate(); DATA = new Map(); setView(); render();
@@ -614,7 +631,7 @@ function freshCard(x, port) {
   if (p.tight) w.push("SL แคบกว่า 0.5% ของราคา ค่าธรรมเนียมจะกินกำไรมาก ผลทดสอบของไม้แบบนี้ไม่ดี ควรข้าม");
   if (port && port.n > CFG.maxPos) w.push("ระบบถืออยู่ " + port.n + " ไม้ เกินเพดาน " + CFG.maxPos + " ไม้ที่คุณตั้งไว้ ถ้าถือครบแล้วควรข้ามไม้นี้");
   if (port && port.expPct > CFG.maxExp) w.push("มูลค่ารวมของทุกไม้อยู่ที่ " + port.expPct.toFixed(0) + "% ของทุน เกินเพดาน " + CFG.maxExp + "% ที่คุณตั้งไว้");
-  return "<div class='card buy'><div class='top'><span class='sym'>" + esc(base(x.sym)) + "</span>" + tfTag(tf) + (x.f ? qTag(x.f) : "") + "</div>" +
+  return "<div class='card buy'><div class='top'><span class='sym'>" + esc(base(x.sym)) + "</span>" + (FUT.has(x.sym) ? "<span class='tag'>Futures</span>" : "") + "" + tfTag(tf) + (x.f ? qTag(x.f) : "") + "</div>" +
     "<div class='grid'>" + kv("ราคาเข้า", fnum(s.entry)) + kv("ตัดขาดทุน (SL)", fnum(s.stop), "-" + p.slPct.toFixed(2) + "%") + kv("ขนาดไม้", money(p.notional), p.lev + "x • วาง " + money(p.margin)) + "</div>" +
     "<div class='mut'>" + esc(PAT[s.name] || s.name) + " • ถ้าโดน SL เสีย " + money(p.riskAmt) + " USDT (" + (p.riskAmt / CFG.equity * 100).toFixed(2) + "% ของทุน)</div>" +
     w.map((t) => "<div class='warn'>" + t + "</div>").join("") + cv({ d: x.d, st: s, line: s.line, sup: s.esup, entry: s.entry, stop: s.stop }) +
@@ -633,7 +650,7 @@ function holdWarn(x) {
 }
 function holdCard(x) {
   const s = x.st, tf = x.tf, r = (s.close - s.entry) / (s.entry - s.stop), pc = (s.close / s.entry - 1) * 100, sb = s.sub ? TF[TF[tf].sub].label : "";
-  return "<div class='card hold'><div class='top'><span class='sym'>" + esc(base(x.sym)) + "</span>" + tfTag(tf) + (x.f && !x.f.ok ? "<span class='tag'>ไม่ผ่านตัวกรองตอนเข้า</span>" : "") +
+  return "<div class='card hold'><div class='top'><span class='sym'>" + esc(base(x.sym)) + "</span>" + (FUT.has(x.sym) ? "<span class='tag'>Futures</span>" : "") + "" + tfTag(tf) + (x.f && !x.f.ok ? "<span class='tag'>ไม่ผ่านตัวกรองตอนเข้า</span>" : "") +
     "<span class='res " + (r >= 0 ? "ok" : "bad") + "'>" + sgn(pc, 2) + "% (" + sgn(r, 2) + "R)</span></div>" +
     "<div class='grid'>" + kv("เข้าที่", fnum(s.entry)) + kv("ล่าสุด", fnum(s.close)) + kv("ตัดขาดทุน (SL)", fnum(s.stop)) + "</div>" + holdWarn(x).map((t) => "<div class='warn'>" + t + "</div>").join("") +
     "<details><summary>กราฟ จุดออก และรายละเอียด</summary><span class='tag'>เข้า " + tfmt(s.tIn) + (sb ? " (แท่ง " + sb + ")" : "") + "</span><span class='tag'>ถือ " + Math.max(0, s.n - 1 - s.et) + " แท่ง</span>" + (x.f && x.f.ok ? qTag(x.f) : "") + tags(s.touch, s.esup, s.name) +
@@ -703,7 +720,7 @@ function renderTF(tf) {
   if (R.watch.length) {
     H.push("<div class='card'><div class='scroll'><table><tr><th>เหรียญ</th><th>รูปแบบ</th><th>ต้องปิดเหนือ</th><th>ห่าง</th><th>SL ถ้าทะลุ</th></tr>" + R.watch.map((w) => watchRow(w, false)).join("") +
       "</table></div><div class='mut'>ระดับ \"ต้องปิดเหนือ\" คิดสำหรับแท่งถัดไป เส้นเอียงจึงเปลี่ยนทุกแท่ง • ต้องรอ<b>แท่งปิด</b> ราคาแตะระหว่างแท่งยังไม่นับ • เรียงจากใกล้ทะลุที่สุด</div></div>");
-    for (const w of R.watch.slice(0, SHOWALL ? 999 : 8)) H.push("<div class='card watch'><div class='top'><span class='sym'>" + esc(base(w.sym)) + "</span><span class='tag'>ห่าง " + sgn(w.dist, 2) + "%</span><span class='tag pat'>" + esc(PAT[w.name] || w.name) + "</span></div>" +
+    for (const w of R.watch.slice(0, SHOWALL ? 999 : 8)) H.push("<div class='card watch'><div class='top'><span class='sym'>" + esc(base(w.sym)) + "</span>" + (FUT.has(w.sym) ? "<span class='tag'>Futures</span>" : "") + "<span class='tag'>ห่าง " + sgn(w.dist, 2) + "%</span><span class='tag pat'>" + esc(PAT[w.name] || w.name) + "</span></div>" +
       "<details><summary>ดูกราฟ</summary>" + tags(w.line[3], w.sup, "") + cv({ d: w.d, st: w.st, line: w.line, sup: w.sup, trigger: w.trig, stop: w.sl }) + "</details></div>");
     if (R.watch.length > 8) H.push("<button class='btn2' onclick='SHOWALL=!SHOWALL;render()'>" + (SHOWALL ? "แสดงแค่ 8 ตัวที่ใกล้สุด" : "แสดงครบทั้ง " + R.watch.length + " ตัว") + "</button>");
   } else H.push("<div class='mut'>ยังไม่มีเหรียญที่กำลังก่อรูปแบบ</div>");
@@ -891,6 +908,7 @@ function init() {
   $("#selPat").innerHTML = "<option value='all'>ทุกรูปแบบ</option>" + Object.keys(PAT).map((k) => "<option value='" + k + "'>" + esc(patName(k)) + "</option>").join("");
   $("#selPat").addEventListener("change", () => { CFG.pat = $("#selPat").value; saveCfg(); if (RES.at) render(); });
   if (!OPT.includes(CFG.nCoins)) CFG.nCoins = 20; if (!OPT.includes(CFG.nCoinsD)) CFG.nCoinsD = 100; if (![20, 60, 100, 200, 300].includes(CFG.nCoinsW)) CFG.nCoinsW = 60; if (CFG.pat !== "all" && !PAT[CFG.pat]) CFG.pat = "all"; syncControls();
+  $("#fExtra").value = CFG.extra; $("#fExtra").addEventListener("change", () => { CFG.extra = $("#fExtra").value.trim(); saveCfg(); if (!BUSY) scan(); });
   $("#fAuto").checked = CFG.auto; $("#fAuto").addEventListener("change", () => { CFG.auto = $("#fAuto").checked; saveCfg(); schedule(); });
   $("#fStrict").checked = CFG.strict; $("#fStrict").addEventListener("change", () => { CFG.strict = $("#fStrict").checked; saveCfg(); if (!BUSY) scan(); });
   $("#fEarly").checked = CFG.early; $("#fEarly").addEventListener("change", () => { CFG.early = $("#fEarly").checked; saveCfg(); if (!BUSY) scan(); });
