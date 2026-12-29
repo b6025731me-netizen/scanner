@@ -133,7 +133,7 @@ details{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}summary{
 </main>
 <script>
 // ===== เครื่องยนต์กติกา (ต้องให้ผลตรงกับ ref_engine.py) =====
-let K = 3, WIN = 120; const TOL = 0.3, MAXSLOPE = 0.10, BUF = 0.5, BRK = 0.1, MIN_TOUCH = 3, MIN_SUP = 2, OVERLAP = 0.5, FLAT = 0.015; let SEP = 0, KEYN = false, FIT = false, CLUS = 0, TRIM = false, ORD = false, LASTP = false, SPK = 0, TIP = false, CT = 0, EX = 0, EXB = false, BODY = -1;
+let K = 3, WIN = 120; const TOL = 0.3, BUF = 0.5, BRK = 0.1, MIN_TOUCH = 3, MIN_SUP = 2, FLAT = 0.015; let SEP = 0, KEYN = false, FIT = false, CLUS = 0, TRIM = false, ORD = false, LASTP = false, SPK = 0, TIP = false, CT = 0, EX = 0, EXB = false, BODY = -1, AB = 0, OVERLAP = 0.5, MAXSLOPE = 0.10;
 
 function ewmWilder(x, n) {            // pandas: ewm(alpha=1/n, adjust=False, min_periods=n).mean()
   const a = 1 / n, of = 1 - a, out = new Array(x.length).fill(NaN);
@@ -158,10 +158,13 @@ function rsiArr(c, n = 14) {
   const u = ewmWilder(up, n), d = ewmWilder(dn, n);
   return u.map((v, i) => (d[i] === 0 || d[i] !== d[i] || v !== v) ? NaN : 100 - 100 / (1 + v / d[i]));
 }
-function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kPiv = 3, sep = 0, rsiDiv = false, keyN = false, win = 120, fit = false, clus = 0, trim = false, ordr = false, lastp = false, spk = 0, tip = false, ct = 0, ex = 0, exb = false, body = -1) {
+function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kPiv = 3, sep = 0, rsiDiv = false, keyN = false, win = 120, fit = false, clus = 0, trim = false, ordr = false, lastp = false, spk = 0, tip = false, ct = 0, ex = 0, exb = false, body = -1, ab = 0, ovl = 0.5, msl = 0.10) {
   ORD = ordr;
   LASTP = lastp;   // true = แท่งล่าสุดที่ต่ำสุดใน K แท่ง นับเป็นจุดแตะแนวรับได้
   CT = ct;   // >0 = จุดแตะเท่ากันและเริ่มจุดเดียวกัน เลือกเส้นที่มีแท่งเทียนแตะ (ไส้ห่างเส้นไม่เกิน CT x ATR) มากกว่า
+  MAXSLOPE = msl;   // ความชันเส้นสูงสุดต่อแท่ง เป็นเท่าของ ATR
+  OVERLAP = ovl;   // ช่วงจุดแตะของเส้นต้านกับเส้นรับต้องซ้อนกันอย่างน้อยเท่านี้
+  AB = ab;   // >0: ระยะเผื่อและความชันของเส้นใช้ ATR เฉลี่ย AB แท่งล่าสุด ถ้ามากกว่า ATR ปัจจุบัน (ตลาดเงียบลงแล้วเส้นยาวไม่หลุด)
   BODY = body;   // >=0: เนื้อเทียน (ราคาเปิดและปิด) ห้ามข้ามเส้นเกิน BODY x ATR
   EX = ex; EXB = exb;   // EX>0: จุดแตะเท่ากัน เลือกเส้นที่ปลายไส้แตะเส้นจริง (ห่างไม่เกิน EX x ATR) มากกว่า; EXB: ดูข้อนี้ก่อนวันเริ่มเส้น
   TIP = tip;   // true = จุดแตะเท่ากัน เลือกเส้นที่ปลายไส้ของจุดแตะไม่ทะลุออกไปก่อน (อยู่ปลายไส้มากที่สุด)
@@ -175,6 +178,7 @@ function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kP
   K = kPiv;      // จำนวนแท่งแต่ละข้างที่ใช้ยืนยันจุดกลับตัว
   let skipLast = null;
   const n = c.length, atr = atrArr(h, l, c), rsi = rsiArr(c);
+  const atrL = AB > 0 ? atr.map((v, t) => { let s2 = 0, k2 = 0; for (let j = Math.max(0, t - AB + 1); j <= t; j++) if (atr[j] === atr[j]) { s2 += atr[j]; k2++; } return k2 ? Math.max(v, s2 / k2) : v; }) : atr;
   const ph = new Array(n).fill(false), pl = new Array(n).fill(false);
   for (let i = K; i < n - K; i++) {
     let mx = -Infinity, mn = Infinity;
@@ -188,10 +192,10 @@ function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kP
     let p = piv.filter(q => q[0] >= t - WIN);
     if (sign === -1) {
       if (LASTP && t >= K) { let mn = Infinity; for (let z = t - K; z < t; z++) mn = Math.min(mn, l[z]); if (l[t] <= mn && (!p.length || p[p.length - 1][0] < t)) p = p.concat([[t, l[t]]]); }
-      if (SPK > 0) p = p.filter(([i]) => Math.min(o[i], c[i]) - l[i] <= SPK * atr[t]);
+      if (SPK > 0) p = p.filter(([i]) => Math.min(o[i], c[i]) - l[i] <= SPK * atrL[t]);
     }
     if (CLUS <= 0 || !p.length) return p;
-    const lim = CLUS * atr[t], opp = sign === 1 ? l : h, out = [p[0]];
+    const lim = CLUS * atrL[t], opp = sign === 1 ? l : h, out = [p[0]];
     for (let k = 1; k < p.length; k++) {
       const [i, v] = p[k], [j, w] = out[out.length - 1];
       let away;
@@ -204,34 +208,34 @@ function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kP
     return out;
   }
   function build(piv, sign, t) {
-    const pts = clusF(piv, sign, t), out = new Map(), tol = TOL * atr[t];
+    const pts = clusF(piv, sign, t), out = new Map(), tol = TOL * atrL[t];
     for (let x = 0; x < pts.length; x++) for (let y = x + 1; y < pts.length; y++) {
       const a = pts[x][0], va = pts[x][1], b = pts[y][0], vb = pts[y][1];
       if (b - a < 10) continue;
       const m = (vb - va) / (b - a);
-      if (Math.abs(m) > MAXSLOPE * atr[t]) continue;
+      if (Math.abs(m) > MAXSLOPE * atrL[t]) continue;
       let bad = false, tc = 0, fs = 0, ps = 0, ne = 0;
-      for (const [i, v] of pts) { if (i < a) continue; const dev = (v - (va + m * (i - a))) * sign; if (dev > tol) { bad = true; break; } if (Math.abs(dev) <= tol) { tc++; fs += Math.abs(dev); if (dev > 0) ps += dev; if (Math.abs(dev) <= EX * atr[t]) ne++; } }
-      if (TIP) fs = Math.floor(ps / atr[t] * 1000 + 0.5) * 1e6 + fs / atr[t];
+      for (const [i, v] of pts) { if (i < a) continue; const dev = (v - (va + m * (i - a))) * sign; if (dev > tol) { bad = true; break; } if (Math.abs(dev) <= tol) { tc++; fs += Math.abs(dev); if (dev > 0) ps += dev; if (Math.abs(dev) <= EX * atrL[t]) ne++; } }
+      if (TIP) fs = Math.floor(ps / atrL[t] * 1000 + 0.5) * 1e6 + fs / atrL[t];
       if (EX > 0) fs -= ne * 1e13;
-      if (CT > 0) { const src = sign === 1 ? h : l; let nb = 0; for (let i = a; i <= t; i++) if (Math.abs(src[i] - (va + m * (i - a))) <= CT * atr[t]) nb++; fs -= nb * 1e10; }
+      if (CT > 0) { const src = sign === 1 ? h : l; let nb = 0; for (let i = a; i <= t; i++) if (Math.abs(src[i] - (va + m * (i - a))) <= CT * atrL[t]) nb++; fs -= nb * 1e10; }
       if (bad) continue;
-      for (let i = a; i <= t; i++) { const lvi = va + m * (i - a); if ((c[i] - lvi) * sign > tol || (BODY >= 0 && i < t && (Math.max(o[i] * sign, c[i] * sign) - lvi * sign) > BODY * atr[t])) { bad = true; break; } }
+      for (let i = a; i <= t; i++) { const lvi = va + m * (i - a); if ((c[i] - lvi) * sign > tol || (BODY >= 0 && i < t && (Math.max(o[i] * sign, c[i] * sign) - lvi * sign) > BODY * atrL[t])) { bad = true; break; } }
       if (bad) continue;
-      if (tc >= 2) { const key = KEYN ? r2((va + m * (t - a)) / atr[t], 1) + "|" + r2(m / atr[t], 2) : r2(va + m * (t - a), 1) + "|" + r2(m, 2); const k2 = ORD ? a + "|" + key : key, cur = out.get(k2); if (!cur || cur[0][3] < tc || (FIT && cur[0][3] === tc && fs < cur[1])) out.set(k2, [[a, va, m, tc], FIT ? fs : 0]); }
+      if (tc >= 2) { const key = KEYN ? r2((va + m * (t - a)) / atrL[t], 1) + "|" + r2(m / atrL[t], 2) : r2(va + m * (t - a), 1) + "|" + r2(m, 2); const k2 = ORD ? a + "|" + key : key, cur = out.get(k2); if (!cur || cur[0][3] < tc || (FIT && cur[0][3] === tc && fs < cur[1])) out.set(k2, [[a, va, m, tc], FIT ? fs : 0]); }
     }
     const v = [...out.values()]; if (ORD && EXB) v.sort((p, q) => q[0][3] - p[0][3] || Math.round((p[1] - q[1]) / 1e13) || p[0][0] - q[0][0] || p[1] - q[1]); else if (ORD) v.sort((p, q) => q[0][3] - p[0][3] || p[0][0] - q[0][0] || p[1] - q[1]); else if (FIT) v.sort((p, q) => p[1] - q[1]);
     return v.map((z) => z[0]);
   }
   function touches(piv, ln, t) {
-    const a = ln[0], va = ln[1], m = ln[2], tol = TOL * atr[t], out = [];
+    const a = ln[0], va = ln[1], m = ln[2], tol = TOL * atrL[t], out = [];
     for (const [i, v] of (CLUS > 0 ? clusF(piv, piv === H ? 1 : -1, t) : piv)) if (i >= a && i >= t - WIN && Math.abs(v - (va + m * (i - a))) <= tol) out.push(i);
     return out;
   }
   function pattern(t, res) {          // รูปแบบชัดเจน -> [ชื่อ, เส้นแนวรับ] หรือ null (ต้องตรงกับ ref_engine.py)
     const ar = res[0], vr = res[1], mr = res[2], rt = touches(H, res, t);
     if (rt.length < 3) return null;
-    const A = atr[t]; let best = null;
+    const A = atrL[t]; let best = null;
     for (const sl of build(L, -1, t)) {
       const [as, vs, ms, tcs] = sl;
       if (tcs < MIN_SUP || vs + ms * (t - as) >= c[t]) continue;
@@ -367,7 +371,7 @@ const DEF = { equity: 1000, risk4: 0.25, risk1d: 0.5, risk1w: 1, maxLev: 10, fee
 const H1 = 3600 * 1000, NW = 60, TFS = ["4h", "1d", "1w"], RKEY = { "4h": "risk4", "1d": "risk1d", "1w": "risk1w" };
 const TF = {
   "4h": { div: true, maxSL: 0.08, label: "4H", step: 4 * H1, okx: "4H", flat: 180, note: "", risk: 0.25, min: 200 },
-  "1d": { div: true, keyN: true, fit: true, clus: 1, ordr: true, tip: true, ct: 0.15, body: 0, skip: ["Channel Up", "Rising Wedge", "Channel Down", "Ascending Triangle"], maxSL: 0.25, label: "1D", step: 24 * H1, okx: "1Dutc", flat: 60, note: "กรอบรายวันย้อนหลังได้ราว +54% ต่อปีที่ความเสี่ยง 0.50% ต่อไม้ (100 เหรียญแรก) แต่ชนะเพียง 30% ขาดทุนสูงสุดลึกถึง -21% และปี 2022 ขาดทุน -17%", risk: 0.5, min: 150 },
+  "1d": { div: true, keyN: true, fit: true, clus: 1, ordr: true, tip: true, ct: 0.15, body: 0, win: 200, ab: 120, ovl: 0.3, skip: ["Channel Up", "Rising Wedge", "Channel Down", "Ascending Triangle"], maxSL: 0.25, label: "1D", step: 24 * H1, okx: "1Dutc", flat: 60, note: "กติกา 1D ปรับเมื่อ 29 ธ.ค. 2026 ให้จับรูปแบบยาวได้ (มองย้อน 200 วัน) สัญญาณมากขึ้นราว 3.7 เท่า แต่กำไรเฉลี่ยต่อไม้ลดลงจาก +1.19R เหลือ +0.72R ในผลทดสอบ ตัวเลขในหน้าสถิติยังเป็นของกติกาเดิม", risk: 0.5, min: 150 },
   "1w": { keyN: true, win: 200, fit: true, clus: 0.5, ordr: true, lastp: true, spk: 1, tip: true, ct: 0.15, body: 0, sub: "1d", nd: 7, k: 2, skip: ["Channel Up", "Rising Wedge", "Channel Down", "Ascending Triangle"], maxSL: 0.15, label: "1W", step: 168 * H1, okx: "1Wutc", flat: 26, note: "กรอบรายสัปดาห์ได้ราว +13.5% ต่อปีในผลทดสอบ จากเพียง 34 ไม้ (ชนะ 32%) กำไรกระจุกอยู่ในไม่กี่ไม้ (ปี 2024–2025) ตัวเลขยังเชื่อถือไม่ได้ ใช้ดูรูปแบบระยะยาวประกอบเท่านั้น", risk: 1, min: 60 } };
 const PAT = { "Rectangle": "กรอบสี่เหลี่ยม", "Ascending Triangle": "สามเหลี่ยมขาขึ้น", "Descending Triangle": "สามเหลี่ยมขาลง", "Symmetrical Triangle": "สามเหลี่ยมสมมาตร",
   "Channel Down": "ช่องขาลง", "Channel Up": "ช่องขาขึ้น", "Falling Wedge": "ลิ่มขาลง", "Rising Wedge": "ลิ่มขาขึ้น", "Flag": "ธง", "Pennant": "ธงสามเหลี่ยม" };
@@ -553,7 +557,7 @@ async function scanTF(tf, syms, kl, prog) {
           if (!tail.c.length) tail = null;
         }
         const w = d.c.slice(-TF[tf].flat); if (Math.max(...w) / Math.min(...w) - 1 < 0.03) { R.skipped.push(s); continue; }
-        const { trades, state } = runEngine(d.o, d.h, d.l, d.c, TF[tf].maxSL, TF[tf].skip || [], sub, tail, TF[tf].k || 3, CFG.strict && tf === "4h" ? 0 : 0.5, !!TF[tf].div, !!TF[tf].keyN, TF[tf].win || 120, !!TF[tf].fit, TF[tf].clus || 0, !!TF[tf].trim, !!TF[tf].ordr, !!TF[tf].lastp, TF[tf].spk || 0, !!TF[tf].tip, TF[tf].ct || 0, 0, false, TF[tf].body === undefined ? -1 : TF[tf].body);
+        const { trades, state } = runEngine(d.o, d.h, d.l, d.c, TF[tf].maxSL, TF[tf].skip || [], sub, tail, TF[tf].k || 3, CFG.strict && tf === "4h" ? 0 : 0.5, !!TF[tf].div, !!TF[tf].keyN, TF[tf].win || 120, !!TF[tf].fit, TF[tf].clus || 0, !!TF[tf].trim, !!TF[tf].ordr, !!TF[tf].lastp, TF[tf].spk || 0, !!TF[tf].tip, TF[tf].ct || 0, 0, false, TF[tf].body === undefined ? -1 : TF[tf].body, TF[tf].ab || 0, TF[tf].ovl === undefined ? 0.5 : TF[tf].ovl);
         if (state.skipLast) { if (state.skipLast.div) R.skipDiv.push(base(s)); else R.skip.push(base(s) + " (SL " + (state.skipLast.sl * 100).toFixed(0) + "%)"); }
         R.lastBar = Math.max(R.lastBar, tail ? tail.t[tail.t.length - 1] + TF[TT.sub].step - TT.step : d.t[n - 1]);
         if (state.pos) {      // เวลาที่เข้า และแท่งใหญ่ที่กำลังวิ่ง (กรณีเข้าในแท่งนั้น) สำหรับแสดงผล
