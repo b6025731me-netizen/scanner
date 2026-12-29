@@ -97,6 +97,7 @@ function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kP
     for (const [i, v] of (CLUS > 0 ? clusF(piv, piv === H ? 1 : -1, t) : piv)) if (i >= a && i >= t - WIN && Math.abs(v - (va + m * (i - a))) <= tol) out.push(i);
     return out;
   }
+  globalThis.DBGH = { build: (...a) => build(...a), pattern: (...a) => pattern(...a), touches: (...a) => touches(...a), H, L, atrL };
   function pattern(t, res) {          // รูปแบบชัดเจน -> [ชื่อ, เส้นแนวรับ] หรือ null (ต้องตรงกับ ref_engine.py)
     const ar = res[0], vr = res[1], mr = res[2], rt = touches(H, res, t);
     if (rt.length < 3) return null;
@@ -231,9 +232,12 @@ const SK = ["Channel Up","Rising Wedge","Channel Down","Ascending Triangle"];
   const o = k.map(x => +x[1]), h = k.map(x => +x[2]), l = k.map(x => +x[3]), c = k.map(x => +x[4]), n = c.length, T = k.map(x => x[0]);
   const D = i => new Date(T[i]).toISOString().slice(2,10);
   out.push("n=" + n + " first " + D(0) + " last " + D(n-1) + " close " + c[n-1]);
-  for (const [nm, win, body, ab] of [["win200 ab120", 200, 0, 120], ["win200 ab120 nobody", 200, -1, 120], ["win200 ab0", 200, 0, 0]]) {
+  for (const [nm, win, body, ab] of [["win200 ab120", 200, 0, 120], ["app", 120, 0, 0]]) {
    const R = runEngine(o, h, l, c, 0.25, SK, null, null, 3, 0.5, true, true, win, true, 1, false, true, false, 0, true, 0.15, 0, false, body, ab); const st = R.state;
    out.push(nm + " skipLast " + JSON.stringify(st.skipLast) + " atr " + st.atr.toPrecision(3) + ": pos " + (st.pos ? "YES" : "no") + " watch " + st.watch.length + " trades " + R.trades.map(t => D(t.et) + " " + t.name + " " + t.why).join("; "));
+   { const G = globalThis.DBGH, t = n - 2; const ls = G.build(G.H, 1, t); out.push("   t=" + D(t) + " atrL " + G.atrL[t].toPrecision(3) + " res lines " + ls.length);
+     for (const ln of ls.slice(0, 6)) { const p = G.pattern(t, ln); out.push("     res " + D(ln[0]) + " tc" + ln[3] + " lvl " + (ln[1] + ln[2] * (t - ln[0])).toPrecision(3) + " touches " + G.touches(G.H, ln, t).map(D).join(",") + " -> " + (p ? p[0] : "null")); }
+     const ss = G.build(G.L, -1, t); out.push("   sup lines " + ss.length + " " + ss.slice(0, 4).map(sl => D(sl[0]) + " tc" + sl[3] + " lvl " + (sl[1] + sl[2] * (t - sl[0])).toPrecision(3)).join(" | ")); }
    for (const [ln, name, sup] of st.watch.slice(0, 3)) out.push("   " + name + " res " + D(ln[0]) + " tc" + ln[3] + " lvl " + (ln[1]+ln[2]*(n-ln[0])).toPrecision(4) + " | sup " + D(sup[0]) + " tc" + sup[3]);
    out.push("   H " + (st.HC||st.H).slice(-25).map(([i,v]) => D(i)+":"+(+v).toPrecision(3)).join(" ") + "\n   L " + (st.LC||st.L).slice(-20).map(([i,v]) => D(i)+":"+(+v).toPrecision(3)).join(" ") + "\n   C " + c.slice(-12).map(v=>v.toPrecision(3)).join(" "));
   }
