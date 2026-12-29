@@ -418,13 +418,16 @@ function extraSyms() {
     .map((x) => (SRC.base === "okx" ? (x.endsWith("USDT") ? x.slice(0, -4) : x) + "-USDT" : (x.endsWith("USDT") ? x : x + "USDT")));
 }
 let FUTSRC = "";      // แหล่งรายชื่อเหรียญ Futures ที่ใช้รอบล่าสุด
-async function futSymbols() {      // ทุกเหรียญที่มีสัญญา USDT Perpetual เปิดเทรดอยู่บน Binance Futures
+async function futSymbols() {      // ทุกเหรียญคริปโตที่มีสัญญา USDT Perpetual เปิดเทรดอยู่บน Binance Futures (ไม่รวมหุ้น)
+  let g = null, stk = new Set();
+  try { g = await getJSON("https://api.gateio.ws/api/v4/futures/usdt/contracts"); for (const y of g) if (y.contract_type === "stocks") stk.add(y.name.replace("_USDT", "USDT")); } catch (e) {}
+  const notStock = (sym, base) => !stk.has(sym) && !/^(EQUITY|STOCK|ETF)/i.test(base || "");
   try {
     const x = await getJSON("https://fapi.binance.com/fapi/v1/exchangeInfo"); FUTSRC = "Binance Futures";
-    return x.symbols.filter((y) => y.contractType === "PERPETUAL" && y.quoteAsset === "USDT" && y.status === "TRADING" && okBase(y.baseAsset)).map((y) => y.symbol);
+    return x.symbols.filter((y) => y.contractType === "PERPETUAL" && y.quoteAsset === "USDT" && y.status === "TRADING" && okBase(y.baseAsset) && notStock(y.symbol, y.underlyingType)).map((y) => y.symbol);
   } catch (e) {      // เครือข่ายนี้เข้า Binance Futures ไม่ได้: ใช้รายชื่อสัญญา USDT ของ Gate.io แทน (ใกล้เคียงแต่ไม่เหมือนกันทุกตัว)
-    const g = await getJSON("https://api.gateio.ws/api/v4/futures/usdt/contracts"); FUTSRC = "Gate.io Futures (Binance Futures เข้าไม่ได้)";
-    return g.filter((y) => !y.in_delisting && y.name.endsWith("_USDT") && okBase(y.name.slice(0, -5))).map((y) => y.name.replace("_USDT", "USDT"));
+    if (!g) g = await getJSON("https://api.gateio.ws/api/v4/futures/usdt/contracts"); FUTSRC = "Gate.io Futures (Binance Futures เข้าไม่ได้)";
+    return g.filter((y) => !y.in_delisting && y.contract_type !== "stocks" && y.name.endsWith("_USDT") && okBase(y.name.slice(0, -5))).map((y) => y.name.replace("_USDT", "USDT"));
   }
 }
 async function topSymbols(n) {
