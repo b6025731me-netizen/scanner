@@ -133,7 +133,7 @@ details{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}summary{
 </main>
 <script>
 // ===== เครื่องยนต์กติกา (ต้องให้ผลตรงกับ ref_engine.py) =====
-let K = 3, WIN = 120; const TOL = 0.3, MAXSLOPE = 0.10, BUF = 0.5, BRK = 0.1, MIN_TOUCH = 3, MIN_SUP = 2, OVERLAP = 0.5, FLAT = 0.015; let SEP = 0, KEYN = false, FIT = false, CLUS = 0, TRIM = false, ORD = false, LASTP = false, SPK = 0, TIP = false, CT = 0, EX = 0, EXB = false;
+let K = 3, WIN = 120; const TOL = 0.3, MAXSLOPE = 0.10, BUF = 0.5, BRK = 0.1, MIN_TOUCH = 3, MIN_SUP = 2, OVERLAP = 0.5, FLAT = 0.015; let SEP = 0, KEYN = false, FIT = false, CLUS = 0, TRIM = false, ORD = false, LASTP = false, SPK = 0, TIP = false, CT = 0, EX = 0, EXB = false, BODY = -1;
 
 function ewmWilder(x, n) {            // pandas: ewm(alpha=1/n, adjust=False, min_periods=n).mean()
   const a = 1 / n, of = 1 - a, out = new Array(x.length).fill(NaN);
@@ -158,10 +158,11 @@ function rsiArr(c, n = 14) {
   const u = ewmWilder(up, n), d = ewmWilder(dn, n);
   return u.map((v, i) => (d[i] === 0 || d[i] !== d[i] || v !== v) ? NaN : 100 - 100 / (1 + v / d[i]));
 }
-function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kPiv = 3, sep = 0, rsiDiv = false, keyN = false, win = 120, fit = false, clus = 0, trim = false, ordr = false, lastp = false, spk = 0, tip = false, ct = 0, ex = 0, exb = false) {
+function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kPiv = 3, sep = 0, rsiDiv = false, keyN = false, win = 120, fit = false, clus = 0, trim = false, ordr = false, lastp = false, spk = 0, tip = false, ct = 0, ex = 0, exb = false, body = -1) {
   ORD = ordr;
   LASTP = lastp;   // true = แท่งล่าสุดที่ต่ำสุดใน K แท่ง นับเป็นจุดแตะแนวรับได้
   CT = ct;   // >0 = จุดแตะเท่ากันและเริ่มจุดเดียวกัน เลือกเส้นที่มีแท่งเทียนแตะ (ไส้ห่างเส้นไม่เกิน CT x ATR) มากกว่า
+  BODY = body;   // >=0: เนื้อเทียน (ราคาเปิดและปิด) ห้ามข้ามเส้นเกิน BODY x ATR
   EX = ex; EXB = exb;   // EX>0: จุดแตะเท่ากัน เลือกเส้นที่ปลายไส้แตะเส้นจริง (ห่างไม่เกิน EX x ATR) มากกว่า; EXB: ดูข้อนี้ก่อนวันเริ่มเส้น
   TIP = tip;   // true = จุดแตะเท่ากัน เลือกเส้นที่ปลายไส้ของจุดแตะไม่ทะลุออกไปก่อน (อยู่ปลายไส้มากที่สุด)
   SPK = spk;   // >0 = จุดต่ำที่ไส้ล่างยาวเกิน SPK x ATR เป็นไส้แหลม ไม่ใช้เป็นจุดแตะแนวรับ   // true = เส้นที่เริ่มคนละจุดไม่ถูกรวมกัน และเรียงเส้น: จุดแตะมากก่อน แล้วเส้นยาวกว่า แล้วชิดปลายไส้
@@ -215,7 +216,7 @@ function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kP
       if (EX > 0) fs -= ne * 1e13;
       if (CT > 0) { const src = sign === 1 ? h : l; let nb = 0; for (let i = a; i <= t; i++) if (Math.abs(src[i] - (va + m * (i - a))) <= CT * atr[t]) nb++; fs -= nb * 1e10; }
       if (bad) continue;
-      for (let i = a; i <= t; i++) if ((c[i] - (va + m * (i - a))) * sign > tol) { bad = true; break; }
+      for (let i = a; i <= t; i++) { const lvi = va + m * (i - a); if ((c[i] - lvi) * sign > tol || (BODY >= 0 && i < t && (Math.max(o[i] * sign, c[i] * sign) - lvi * sign) > BODY * atr[t])) { bad = true; break; } }
       if (bad) continue;
       if (tc >= 2) { const key = KEYN ? r2((va + m * (t - a)) / atr[t], 1) + "|" + r2(m / atr[t], 2) : r2(va + m * (t - a), 1) + "|" + r2(m, 2); const k2 = ORD ? a + "|" + key : key, cur = out.get(k2); if (!cur || cur[0][3] < tc || (FIT && cur[0][3] === tc && fs < cur[1])) out.set(k2, [[a, va, m, tc], FIT ? fs : 0]); }
     }
@@ -366,8 +367,8 @@ const DEF = { equity: 1000, risk4: 0.25, risk1d: 0.5, risk1w: 1, maxLev: 10, fee
 const H1 = 3600 * 1000, NW = 60, TFS = ["4h", "1d", "1w"], RKEY = { "4h": "risk4", "1d": "risk1d", "1w": "risk1w" };
 const TF = {
   "4h": { div: true, maxSL: 0.08, label: "4H", step: 4 * H1, okx: "4H", flat: 180, note: "", risk: 0.25, min: 200 },
-  "1d": { div: true, keyN: true, fit: true, clus: 1, ordr: true, tip: true, ct: 0.15, skip: ["Channel Up", "Rising Wedge", "Channel Down", "Ascending Triangle"], maxSL: 0.25, label: "1D", step: 24 * H1, okx: "1Dutc", flat: 60, note: "กรอบรายวันย้อนหลังได้ราว +54% ต่อปีที่ความเสี่ยง 0.50% ต่อไม้ (100 เหรียญแรก) แต่ชนะเพียง 30% ขาดทุนสูงสุดลึกถึง -21% และปี 2022 ขาดทุน -17%", risk: 0.5, min: 150 },
-  "1w": { keyN: true, win: 200, fit: true, clus: 0.5, ordr: true, lastp: true, spk: 1, tip: true, ct: 0.15, sub: "1d", nd: 7, k: 2, skip: ["Channel Up", "Rising Wedge", "Channel Down", "Ascending Triangle"], maxSL: 0.15, label: "1W", step: 168 * H1, okx: "1Wutc", flat: 26, note: "กรอบรายสัปดาห์ได้ราว +13.5% ต่อปีในผลทดสอบ จากเพียง 34 ไม้ (ชนะ 32%) กำไรกระจุกอยู่ในไม่กี่ไม้ (ปี 2024–2025) ตัวเลขยังเชื่อถือไม่ได้ ใช้ดูรูปแบบระยะยาวประกอบเท่านั้น", risk: 1, min: 60 } };
+  "1d": { div: true, keyN: true, fit: true, clus: 1, ordr: true, tip: true, ct: 0.15, body: 0, skip: ["Channel Up", "Rising Wedge", "Channel Down", "Ascending Triangle"], maxSL: 0.25, label: "1D", step: 24 * H1, okx: "1Dutc", flat: 60, note: "กรอบรายวันย้อนหลังได้ราว +54% ต่อปีที่ความเสี่ยง 0.50% ต่อไม้ (100 เหรียญแรก) แต่ชนะเพียง 30% ขาดทุนสูงสุดลึกถึง -21% และปี 2022 ขาดทุน -17%", risk: 0.5, min: 150 },
+  "1w": { keyN: true, win: 200, fit: true, clus: 0.5, ordr: true, lastp: true, spk: 1, tip: true, ct: 0.15, body: 0, sub: "1d", nd: 7, k: 2, skip: ["Channel Up", "Rising Wedge", "Channel Down", "Ascending Triangle"], maxSL: 0.15, label: "1W", step: 168 * H1, okx: "1Wutc", flat: 26, note: "กรอบรายสัปดาห์ได้ราว +13.5% ต่อปีในผลทดสอบ จากเพียง 34 ไม้ (ชนะ 32%) กำไรกระจุกอยู่ในไม่กี่ไม้ (ปี 2024–2025) ตัวเลขยังเชื่อถือไม่ได้ ใช้ดูรูปแบบระยะยาวประกอบเท่านั้น", risk: 1, min: 60 } };
 const PAT = { "Rectangle": "กรอบสี่เหลี่ยม", "Ascending Triangle": "สามเหลี่ยมขาขึ้น", "Descending Triangle": "สามเหลี่ยมขาลง", "Symmetrical Triangle": "สามเหลี่ยมสมมาตร",
   "Channel Down": "ช่องขาลง", "Channel Up": "ช่องขาขึ้น", "Falling Wedge": "ลิ่มขาลง", "Rising Wedge": "ลิ่มขาขึ้น", "Flag": "ธง", "Pennant": "ธงสามเหลี่ยม" };
 const patName = (n) => (PAT[n] ? PAT[n] + " (" + n + ")" : n);
@@ -552,7 +553,7 @@ async function scanTF(tf, syms, kl, prog) {
           if (!tail.c.length) tail = null;
         }
         const w = d.c.slice(-TF[tf].flat); if (Math.max(...w) / Math.min(...w) - 1 < 0.03) { R.skipped.push(s); continue; }
-        const { trades, state } = runEngine(d.o, d.h, d.l, d.c, TF[tf].maxSL, TF[tf].skip || [], sub, tail, TF[tf].k || 3, CFG.strict && tf === "4h" ? 0 : 0.5, !!TF[tf].div, !!TF[tf].keyN, TF[tf].win || 120, !!TF[tf].fit, TF[tf].clus || 0, !!TF[tf].trim, !!TF[tf].ordr, !!TF[tf].lastp, TF[tf].spk || 0, !!TF[tf].tip, TF[tf].ct || 0);
+        const { trades, state } = runEngine(d.o, d.h, d.l, d.c, TF[tf].maxSL, TF[tf].skip || [], sub, tail, TF[tf].k || 3, CFG.strict && tf === "4h" ? 0 : 0.5, !!TF[tf].div, !!TF[tf].keyN, TF[tf].win || 120, !!TF[tf].fit, TF[tf].clus || 0, !!TF[tf].trim, !!TF[tf].ordr, !!TF[tf].lastp, TF[tf].spk || 0, !!TF[tf].tip, TF[tf].ct || 0, 0, false, TF[tf].body === undefined ? -1 : TF[tf].body);
         if (state.skipLast) { if (state.skipLast.div) R.skipDiv.push(base(s)); else R.skip.push(base(s) + " (SL " + (state.skipLast.sl * 100).toFixed(0) + "%)"); }
         R.lastBar = Math.max(R.lastBar, tail ? tail.t[tail.t.length - 1] + TF[TT.sub].step - TT.step : d.t[n - 1]);
         if (state.pos) {      // เวลาที่เข้า และแท่งใหญ่ที่กำลังวิ่ง (กรณีเข้าในแท่งนั้น) สำหรับแสดงผล
@@ -564,7 +565,7 @@ async function scanTF(tf, syms, kl, prog) {
         if (state.pos) (state.fresh ? R.fresh : R.hold).push({ sym: s, tf, d, st: state, f: R.score ? checks(d, state.et, btc, state.elen, tf, R.filt) : null });
         else if (state.watch.length) {
           let best = null;
-          const okLn = (ln, sg) => { const tl = 0.3 * state.atr; for (let i = Math.max(0, ln[0]); i < n; i++) if ((d.c[i] - (ln[1] + ln[2] * (i - ln[0]))) * sg > tl) return false; return true; };
+          const bt = TF[tf].body === undefined ? -1 : TF[tf].body, okLn = (ln, sg) => { const tl = 0.3 * state.atr; for (let i = Math.max(0, ln[0]); i < n; i++) { const lvi = ln[1] + ln[2] * (i - ln[0]); if ((d.c[i] - lvi) * sg > tl || (bt >= 0 && (Math.max(d.o[i] * sg, d.c[i] * sg) - lvi * sg) > bt * state.atr)) return false; } return true; };      // เนื้อเทียนห้ามข้ามเส้น
           for (const [ln, name, sup] of state.watch) {
             if (!okLn(ln, 1) || (sup && !okLn(sup, -1))) continue;      // เส้นที่ราคาปิดทะลุไปแล้ว (เส้นผ่านเนื้อเทียน) ไม่แสดง
             const lv = ln[1] + ln[2] * (n - ln[0]), trig = lv + BRK * state.atr, dist = (trig / state.close - 1) * 100;
