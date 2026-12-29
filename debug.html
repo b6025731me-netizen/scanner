@@ -1,6 +1,6 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>debug</title></head><body><pre id="o">running...</pre><script>
 // ===== เครื่องยนต์กติกา (ต้องให้ผลตรงกับ ref_engine.py) =====
-let K = 3, WIN = 120; const TOL = 0.3, MAXSLOPE = 0.10, BUF = 0.5, BRK = 0.1, MIN_TOUCH = 3, MIN_SUP = 2, OVERLAP = 0.5, FLAT = 0.015; let SEP = 0, KEYN = false, FIT = false, CLUS = 0, TRIM = false, ORD = false, LASTP = false, SPK = 0, TIP = false, CT = 0, EX = 0, EXB = false, BODY = -1;
+let K = 3, WIN = 120; const TOL = 0.3, MAXSLOPE = 0.10, BUF = 0.5, BRK = 0.1, MIN_TOUCH = 3, MIN_SUP = 2, OVERLAP = 0.5, FLAT = 0.015; let SEP = 0, KEYN = false, FIT = false, CLUS = 0, TRIM = false, ORD = false, LASTP = false, SPK = 0, TIP = false, CT = 0, EX = 0, EXB = false, BODY = -1, AB = 0;
 
 function ewmWilder(x, n) {            // pandas: ewm(alpha=1/n, adjust=False, min_periods=n).mean()
   const a = 1 / n, of = 1 - a, out = new Array(x.length).fill(NaN);
@@ -25,10 +25,11 @@ function rsiArr(c, n = 14) {
   const u = ewmWilder(up, n), d = ewmWilder(dn, n);
   return u.map((v, i) => (d[i] === 0 || d[i] !== d[i] || v !== v) ? NaN : 100 - 100 / (1 + v / d[i]));
 }
-function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kPiv = 3, sep = 0, rsiDiv = false, keyN = false, win = 120, fit = false, clus = 0, trim = false, ordr = false, lastp = false, spk = 0, tip = false, ct = 0, ex = 0, exb = false, body = -1) {
+function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kPiv = 3, sep = 0, rsiDiv = false, keyN = false, win = 120, fit = false, clus = 0, trim = false, ordr = false, lastp = false, spk = 0, tip = false, ct = 0, ex = 0, exb = false, body = -1, ab = 0) {
   ORD = ordr;
   LASTP = lastp;   // true = แท่งล่าสุดที่ต่ำสุดใน K แท่ง นับเป็นจุดแตะแนวรับได้
   CT = ct;   // >0 = จุดแตะเท่ากันและเริ่มจุดเดียวกัน เลือกเส้นที่มีแท่งเทียนแตะ (ไส้ห่างเส้นไม่เกิน CT x ATR) มากกว่า
+  AB = ab;   // >0: ระยะเผื่อและความชันของเส้นใช้ ATR เฉลี่ย AB แท่งล่าสุด ถ้ามากกว่า ATR ปัจจุบัน (ตลาดเงียบลงแล้วเส้นยาวไม่หลุด)
   BODY = body;   // >=0: เนื้อเทียน (ราคาเปิดและปิด) ห้ามข้ามเส้นเกิน BODY x ATR
   EX = ex; EXB = exb;   // EX>0: จุดแตะเท่ากัน เลือกเส้นที่ปลายไส้แตะเส้นจริง (ห่างไม่เกิน EX x ATR) มากกว่า; EXB: ดูข้อนี้ก่อนวันเริ่มเส้น
   TIP = tip;   // true = จุดแตะเท่ากัน เลือกเส้นที่ปลายไส้ของจุดแตะไม่ทะลุออกไปก่อน (อยู่ปลายไส้มากที่สุด)
@@ -42,6 +43,7 @@ function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kP
   K = kPiv;      // จำนวนแท่งแต่ละข้างที่ใช้ยืนยันจุดกลับตัว
   let skipLast = null;
   const n = c.length, atr = atrArr(h, l, c), rsi = rsiArr(c);
+  const atrL = AB > 0 ? atr.map((v, t) => { let s2 = 0, k2 = 0; for (let j = Math.max(0, t - AB + 1); j <= t; j++) if (atr[j] === atr[j]) { s2 += atr[j]; k2++; } return k2 ? Math.max(v, s2 / k2) : v; }) : atr;
   const ph = new Array(n).fill(false), pl = new Array(n).fill(false);
   for (let i = K; i < n - K; i++) {
     let mx = -Infinity, mn = Infinity;
@@ -55,10 +57,10 @@ function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kP
     let p = piv.filter(q => q[0] >= t - WIN);
     if (sign === -1) {
       if (LASTP && t >= K) { let mn = Infinity; for (let z = t - K; z < t; z++) mn = Math.min(mn, l[z]); if (l[t] <= mn && (!p.length || p[p.length - 1][0] < t)) p = p.concat([[t, l[t]]]); }
-      if (SPK > 0) p = p.filter(([i]) => Math.min(o[i], c[i]) - l[i] <= SPK * atr[t]);
+      if (SPK > 0) p = p.filter(([i]) => Math.min(o[i], c[i]) - l[i] <= SPK * atrL[t]);
     }
     if (CLUS <= 0 || !p.length) return p;
-    const lim = CLUS * atr[t], opp = sign === 1 ? l : h, out = [p[0]];
+    const lim = CLUS * atrL[t], opp = sign === 1 ? l : h, out = [p[0]];
     for (let k = 1; k < p.length; k++) {
       const [i, v] = p[k], [j, w] = out[out.length - 1];
       let away;
@@ -71,34 +73,34 @@ function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kP
     return out;
   }
   function build(piv, sign, t) {
-    const pts = clusF(piv, sign, t), out = new Map(), tol = TOL * atr[t];
+    const pts = clusF(piv, sign, t), out = new Map(), tol = TOL * atrL[t];
     for (let x = 0; x < pts.length; x++) for (let y = x + 1; y < pts.length; y++) {
       const a = pts[x][0], va = pts[x][1], b = pts[y][0], vb = pts[y][1];
       if (b - a < 10) continue;
       const m = (vb - va) / (b - a);
-      if (Math.abs(m) > MAXSLOPE * atr[t]) continue;
+      if (Math.abs(m) > MAXSLOPE * atrL[t]) continue;
       let bad = false, tc = 0, fs = 0, ps = 0, ne = 0;
-      for (const [i, v] of pts) { if (i < a) continue; const dev = (v - (va + m * (i - a))) * sign; if (dev > tol) { bad = true; break; } if (Math.abs(dev) <= tol) { tc++; fs += Math.abs(dev); if (dev > 0) ps += dev; if (Math.abs(dev) <= EX * atr[t]) ne++; } }
-      if (TIP) fs = Math.floor(ps / atr[t] * 1000 + 0.5) * 1e6 + fs / atr[t];
+      for (const [i, v] of pts) { if (i < a) continue; const dev = (v - (va + m * (i - a))) * sign; if (dev > tol) { bad = true; break; } if (Math.abs(dev) <= tol) { tc++; fs += Math.abs(dev); if (dev > 0) ps += dev; if (Math.abs(dev) <= EX * atrL[t]) ne++; } }
+      if (TIP) fs = Math.floor(ps / atrL[t] * 1000 + 0.5) * 1e6 + fs / atrL[t];
       if (EX > 0) fs -= ne * 1e13;
-      if (CT > 0) { const src = sign === 1 ? h : l; let nb = 0; for (let i = a; i <= t; i++) if (Math.abs(src[i] - (va + m * (i - a))) <= CT * atr[t]) nb++; fs -= nb * 1e10; }
+      if (CT > 0) { const src = sign === 1 ? h : l; let nb = 0; for (let i = a; i <= t; i++) if (Math.abs(src[i] - (va + m * (i - a))) <= CT * atrL[t]) nb++; fs -= nb * 1e10; }
       if (bad) continue;
-      for (let i = a; i <= t; i++) { const lvi = va + m * (i - a); if ((c[i] - lvi) * sign > tol || (BODY >= 0 && i < t && (Math.max(o[i] * sign, c[i] * sign) - lvi * sign) > BODY * atr[t])) { bad = true; break; } }
+      for (let i = a; i <= t; i++) { const lvi = va + m * (i - a); if ((c[i] - lvi) * sign > tol || (BODY >= 0 && i < t && (Math.max(o[i] * sign, c[i] * sign) - lvi * sign) > BODY * atrL[t])) { bad = true; break; } }
       if (bad) continue;
-      if (tc >= 2) { const key = KEYN ? r2((va + m * (t - a)) / atr[t], 1) + "|" + r2(m / atr[t], 2) : r2(va + m * (t - a), 1) + "|" + r2(m, 2); const k2 = ORD ? a + "|" + key : key, cur = out.get(k2); if (!cur || cur[0][3] < tc || (FIT && cur[0][3] === tc && fs < cur[1])) out.set(k2, [[a, va, m, tc], FIT ? fs : 0]); }
+      if (tc >= 2) { const key = KEYN ? r2((va + m * (t - a)) / atrL[t], 1) + "|" + r2(m / atrL[t], 2) : r2(va + m * (t - a), 1) + "|" + r2(m, 2); const k2 = ORD ? a + "|" + key : key, cur = out.get(k2); if (!cur || cur[0][3] < tc || (FIT && cur[0][3] === tc && fs < cur[1])) out.set(k2, [[a, va, m, tc], FIT ? fs : 0]); }
     }
     const v = [...out.values()]; if (ORD && EXB) v.sort((p, q) => q[0][3] - p[0][3] || Math.round((p[1] - q[1]) / 1e13) || p[0][0] - q[0][0] || p[1] - q[1]); else if (ORD) v.sort((p, q) => q[0][3] - p[0][3] || p[0][0] - q[0][0] || p[1] - q[1]); else if (FIT) v.sort((p, q) => p[1] - q[1]);
     return v.map((z) => z[0]);
   }
   function touches(piv, ln, t) {
-    const a = ln[0], va = ln[1], m = ln[2], tol = TOL * atr[t], out = [];
+    const a = ln[0], va = ln[1], m = ln[2], tol = TOL * atrL[t], out = [];
     for (const [i, v] of (CLUS > 0 ? clusF(piv, piv === H ? 1 : -1, t) : piv)) if (i >= a && i >= t - WIN && Math.abs(v - (va + m * (i - a))) <= tol) out.push(i);
     return out;
   }
   function pattern(t, res) {          // รูปแบบชัดเจน -> [ชื่อ, เส้นแนวรับ] หรือ null (ต้องตรงกับ ref_engine.py)
     const ar = res[0], vr = res[1], mr = res[2], rt = touches(H, res, t);
     if (rt.length < 3) return null;
-    const A = atr[t]; let best = null;
+    const A = atrL[t]; let best = null;
     for (const sl of build(L, -1, t)) {
       const [as, vs, ms, tcs] = sl;
       if (tcs < MIN_SUP || vs + ms * (t - as) >= c[t]) continue;
@@ -225,12 +227,12 @@ function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kP
 
 const SK = ["Channel Up","Rising Wedge","Channel Down","Ascending Triangle"];
 (async () => { const out = []; try {
-  const g = await (await fetch("https://api.gateio.ws/api/v4/futures/usdt/candlesticks?contract=MAGMA_USDT&interval=1d&limit=1000")).json(); const k0 = g.filter(r => (r.t + 86400) * 1000 <= Date.now()), k = k0.slice(0, k0.length - 2).map(r => [r.t*1000, +r.o, +r.h, +r.l, +r.c]);
+  const g = await (await fetch("https://api.gateio.ws/api/v4/futures/usdt/candlesticks?contract=MAGMA_USDT&interval=1d&limit=1000")).json(); const k0 = g.filter(r => (r.t + 86400) * 1000 <= Date.now()), k = k0.slice(0, k0.length - 1).map(r => [r.t*1000, +r.o, +r.h, +r.l, +r.c]);
   const o = k.map(x => +x[1]), h = k.map(x => +x[2]), l = k.map(x => +x[3]), c = k.map(x => +x[4]), n = c.length, T = k.map(x => x[0]);
   const D = i => new Date(T[i]).toISOString().slice(2,10);
   out.push("n=" + n + " first " + D(0) + " last " + D(n-1) + " close " + c[n-1]);
-  for (const [nm, win, body] of [["app", 120, 0], ["win200", 200, 0]]) {
-   const R = runEngine(o, h, l, c, 0.25, SK, null, null, 3, 0.5, true, true, win, true, 1, false, true, false, 0, true, 0.15, 0, false, body); const st = R.state;
+  for (const [nm, win, body, ab] of [["app", 120, 0, 0], ["ab120", 120, 0, 120]]) {
+   const R = runEngine(o, h, l, c, 0.25, SK, null, null, 3, 0.5, true, true, win, true, 1, false, true, false, 0, true, 0.15, 0, false, body, ab); const st = R.state;
    out.push(nm + " skipLast " + JSON.stringify(st.skipLast) + " atr " + st.atr.toPrecision(3) + ": pos " + (st.pos ? "YES" : "no") + " watch " + st.watch.length + " trades " + R.trades.map(t => D(t.et) + " " + t.name + " " + t.why).join("; "));
    for (const [ln, name, sup] of st.watch.slice(0, 3)) out.push("   " + name + " res " + D(ln[0]) + " tc" + ln[3] + " lvl " + (ln[1]+ln[2]*(n-ln[0])).toPrecision(4) + " | sup " + D(sup[0]) + " tc" + sup[3]);
    out.push("   H " + (st.HC||st.H).slice(-25).map(([i,v]) => D(i)+":"+(+v).toPrecision(3)).join(" ") + "\n   L " + (st.LC||st.L).slice(-20).map(([i,v]) => D(i)+":"+(+v).toPrecision(3)).join(" ") + "\n   C " + c.slice(-12).map(v=>v.toPrecision(3)).join(" "));
