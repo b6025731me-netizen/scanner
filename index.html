@@ -158,7 +158,7 @@ function rsiArr(c, n = 14) {
   const u = ewmWilder(up, n), d = ewmWilder(dn, n);
   return u.map((v, i) => (d[i] === 0 || d[i] !== d[i] || v !== v) ? NaN : 100 - 100 / (1 + v / d[i]));
 }
-function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kPiv = 3, sep = 0, rsiDiv = false, keyN = false, win = 120, fit = false, clus = 0, trim = false, ordr = false, lastp = false, spk = 0, tip = false, ct = 0, ex = 0, exb = false, body = -1, ab = 0, ovl = 0.5, msl = 0.10) {
+function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kPiv = 3, sep = 0, rsiDiv = false, keyN = false, win = 120, fit = false, clus = 0, trim = false, ordr = false, lastp = false, spk = 0, tip = false, ct = 0, ex = 0, exb = false, body = -1, ab = 0, ovl = 0.5, msl = 0.10, xf = false) {
   ORD = ordr;
   LASTP = lastp;   // true = แท่งล่าสุดที่ต่ำสุดใน K แท่ง นับเป็นจุดแตะแนวรับได้
   CT = ct;   // >0 = จุดแตะเท่ากันและเริ่มจุดเดียวกัน เลือกเส้นที่มีแท่งเทียนแตะ (ไส้ห่างเส้นไม่เกิน CT x ATR) มากกว่า
@@ -309,8 +309,8 @@ function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kP
       if (t === et && kindSub) { if (fwl <= stop) { why = "SL"; px = stop; } }
       else if (l[t] <= stop) { why = "SL"; px = Math.min(stop, o[t]); }
       if (!why) {
-        if (newL && L.length >= 2 && L[L.length - 1][1] < psl) why = "Lower Low";
-        else if (newH && H.length >= 2) {
+        if (newL && L.length >= 2 && L[L.length - 1][1] < psl && (!xf || L[L.length - 1][0] > et)) why = "Lower Low";
+        else if (newH && H.length >= 2 && (!xf || H[H.length - 1][0] > et)) {
           const lh = H[H.length - 1];
           if (lh[1] < psh) why = "Lower High";
           else if (rsi[lh[0]] < pshRsi && lh[0] > et) why = "RSI divergence";
@@ -371,7 +371,7 @@ const DEF = { equity: 1000, risk4: 0.25, risk1d: 0.5, risk1w: 1, maxLev: 10, fee
 const H1 = 3600 * 1000, NW = 60, TFS = ["4h", "1d", "1w"], RKEY = { "4h": "risk4", "1d": "risk1d", "1w": "risk1w" };
 const TF = {
   "4h": { div: true, maxSL: 0.08, label: "4H", step: 4 * H1, okx: "4H", flat: 180, note: "", risk: 0.25, min: 200 },
-  "1d": { div: true, keyN: true, fit: true, clus: 1, ordr: true, tip: true, ct: 0.15, body: 0, win: 200, ab: 120, ovl: 0.3, skip: ["Channel Up", "Rising Wedge", "Channel Down", "Ascending Triangle"], maxSL: 0.25, label: "1D", step: 24 * H1, okx: "1Dutc", flat: 60, note: "กติกา 1D ปรับเมื่อ 29 ธ.ค. 2026 ให้จับรูปแบบยาวได้ (มองย้อน 200 วัน) สัญญาณมากขึ้นราว 3.7 เท่า แต่กำไรเฉลี่ยต่อไม้ลดลงจาก +1.19R เหลือ +0.72R ในผลทดสอบ ตัวเลขในหน้าสถิติยังเป็นของกติกาเดิม", risk: 0.5, min: 150 },
+  "1d": { div: true, keyN: true, fit: true, clus: 1, ordr: true, tip: true, ct: 0.15, body: 0, win: 200, ab: 120, ovl: 0.3, msl: 0.12, xf: true, skip: ["Channel Up", "Rising Wedge", "Channel Down", "Ascending Triangle"], maxSL: 0.25, label: "1D", step: 24 * H1, okx: "1Dutc", flat: 60, note: "กติกา 1D ปรับเมื่อ 29 ธ.ค. 2026 ให้จับรูปแบบยาวได้ (มองย้อน 200 วัน) รับเส้นชันขึ้น และไม่นับจุดกลับตัวที่เกิดก่อนหรือตรงแท่งเข้าเป็นสัญญาณออก สัญญาณมากขึ้นราว 4.4 เท่า แต่กำไรเฉลี่ยต่อไม้ลดลงจาก +1.19R เหลือ +0.75R ในผลทดสอบ ตัวเลขในหน้าสถิติยังเป็นของกติกาเดิม", risk: 0.5, min: 150 },
   "1w": { keyN: true, win: 200, fit: true, clus: 0.5, ordr: true, lastp: true, spk: 1, tip: true, ct: 0.15, body: 0, sub: "1d", nd: 7, k: 2, skip: ["Channel Up", "Rising Wedge", "Channel Down", "Ascending Triangle"], maxSL: 0.15, label: "1W", step: 168 * H1, okx: "1Wutc", flat: 26, note: "กรอบรายสัปดาห์ได้ราว +13.5% ต่อปีในผลทดสอบ จากเพียง 34 ไม้ (ชนะ 32%) กำไรกระจุกอยู่ในไม่กี่ไม้ (ปี 2024–2025) ตัวเลขยังเชื่อถือไม่ได้ ใช้ดูรูปแบบระยะยาวประกอบเท่านั้น", risk: 1, min: 60 } };
 const PAT = { "Rectangle": "กรอบสี่เหลี่ยม", "Ascending Triangle": "สามเหลี่ยมขาขึ้น", "Descending Triangle": "สามเหลี่ยมขาลง", "Symmetrical Triangle": "สามเหลี่ยมสมมาตร",
   "Channel Down": "ช่องขาลง", "Channel Up": "ช่องขาขึ้น", "Falling Wedge": "ลิ่มขาลง", "Rising Wedge": "ลิ่มขาขึ้น", "Flag": "ธง", "Pennant": "ธงสามเหลี่ยม" };
@@ -557,7 +557,7 @@ async function scanTF(tf, syms, kl, prog) {
           if (!tail.c.length) tail = null;
         }
         const w = d.c.slice(-TF[tf].flat); if (Math.max(...w) / Math.min(...w) - 1 < 0.03) { R.skipped.push(s); continue; }
-        const { trades, state } = runEngine(d.o, d.h, d.l, d.c, TF[tf].maxSL, TF[tf].skip || [], sub, tail, TF[tf].k || 3, CFG.strict && tf === "4h" ? 0 : 0.5, !!TF[tf].div, !!TF[tf].keyN, TF[tf].win || 120, !!TF[tf].fit, TF[tf].clus || 0, !!TF[tf].trim, !!TF[tf].ordr, !!TF[tf].lastp, TF[tf].spk || 0, !!TF[tf].tip, TF[tf].ct || 0, 0, false, TF[tf].body === undefined ? -1 : TF[tf].body, TF[tf].ab || 0, TF[tf].ovl === undefined ? 0.5 : TF[tf].ovl);
+        const { trades, state } = runEngine(d.o, d.h, d.l, d.c, TF[tf].maxSL, TF[tf].skip || [], sub, tail, TF[tf].k || 3, CFG.strict && tf === "4h" ? 0 : 0.5, !!TF[tf].div, !!TF[tf].keyN, TF[tf].win || 120, !!TF[tf].fit, TF[tf].clus || 0, !!TF[tf].trim, !!TF[tf].ordr, !!TF[tf].lastp, TF[tf].spk || 0, !!TF[tf].tip, TF[tf].ct || 0, 0, false, TF[tf].body === undefined ? -1 : TF[tf].body, TF[tf].ab || 0, TF[tf].ovl === undefined ? 0.5 : TF[tf].ovl, TF[tf].msl || 0.10, !!TF[tf].xf);
         if (state.skipLast) { if (state.skipLast.div) R.skipDiv.push(base(s)); else R.skip.push(base(s) + " (SL " + (state.skipLast.sl * 100).toFixed(0) + "%)"); }
         R.lastBar = Math.max(R.lastBar, tail ? tail.t[tail.t.length - 1] + TF[TT.sub].step - TT.step : d.t[n - 1]);
         if (state.pos) {      // เวลาที่เข้า และแท่งใหญ่ที่กำลังวิ่ง (กรณีเข้าในแท่งนั้น) สำหรับแสดงผล
