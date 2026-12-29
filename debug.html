@@ -225,15 +225,15 @@ function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kP
 
 const SK = ["Channel Up","Rising Wedge","Channel Down","Ascending Triangle"];
 (async () => { const out = []; try {
-  const g = await (await fetch("https://api.gateio.ws/api/v4/futures/usdt/candlesticks?contract=MAGMA_USDT&interval=1d&limit=1000")).json(); const k0 = g.filter(r => (r.t + 86400) * 1000 <= Date.now()), k = k0.slice(0, k0.length - 1).map(r => [r.t*1000, +r.o, +r.h, +r.l, +r.c]);
+  const g = await (await fetch("https://api.gateio.ws/api/v4/futures/usdt/candlesticks?contract=MAGMA_USDT&interval=1d&limit=1000")).json(); const k0 = g.filter(r => (r.t + 86400) * 1000 <= Date.now()), k = k0.slice(0, k0.length - 2).map(r => [r.t*1000, +r.o, +r.h, +r.l, +r.c]);
   const o = k.map(x => +x[1]), h = k.map(x => +x[2]), l = k.map(x => +x[3]), c = k.map(x => +x[4]), n = c.length, T = k.map(x => x[0]);
   const D = i => new Date(T[i]).toISOString().slice(2,10);
   out.push("n=" + n + " first " + D(0) + " last " + D(n-1) + " close " + c[n-1]);
-  for (const [nm, win, body] of [["app", 120, 0], ["win200", 200, 0], ["win200 nobody", 200, -1], ["win120 nobody", 120, -1]]) {
+  for (const [nm, win, body] of [["app", 120, 0], ["win200", 200, 0]]) {
    const R = runEngine(o, h, l, c, 0.25, SK, null, null, 3, 0.5, true, true, win, true, 1, false, true, false, 0, true, 0.15, 0, false, body); const st = R.state;
    out.push(nm + " skipLast " + JSON.stringify(st.skipLast) + " atr " + st.atr.toPrecision(3) + ": pos " + (st.pos ? "YES" : "no") + " watch " + st.watch.length + " trades " + R.trades.map(t => D(t.et) + " " + t.name + " " + t.why).join("; "));
    for (const [ln, name, sup] of st.watch.slice(0, 3)) out.push("   " + name + " res " + D(ln[0]) + " tc" + ln[3] + " lvl " + (ln[1]+ln[2]*(n-ln[0])).toPrecision(4) + " | sup " + D(sup[0]) + " tc" + sup[3]);
-   out.push("   H " + (st.HC||st.H).slice(-12).map(([i,v]) => D(i)+":"+(+v).toPrecision(3)).join(" "));
+   out.push("   H " + (st.HC||st.H).slice(-25).map(([i,v]) => D(i)+":"+(+v).toPrecision(3)).join(" ") + "\n   L " + (st.LC||st.L).slice(-20).map(([i,v]) => D(i)+":"+(+v).toPrecision(3)).join(" ") + "\n   C " + c.slice(-12).map(v=>v.toPrecision(3)).join(" "));
   }
  } catch (e) { out.push("ERR " + e + " " + e.stack); }
  document.getElementById("o").textContent = out.join("\n");
