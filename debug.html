@@ -236,8 +236,10 @@ const SK = ["Channel Up","Rising Wedge","Channel Down","Ascending Triangle"];
   const k = [...W.values()].sort((a,b)=>a[0]-b[0]).slice(0,-1); const N = k.length, D = i => new Date(k[i][0]).toISOString().slice(5,10);
   const o = k.map(x=>x[1]), h = k.map(x=>x[2]), l = k.map(x=>x[3]), c = k.map(x=>x[4]);
   out.push("closed weeks " + N + " last " + D(N-1) + " c " + c[N-1]);
-  for (const [ab, msl] of [[0,0.10],[52,0.10],[104,0.10],[200,0.10],[200,0.12],[52,0.12]]) {
+  globalThis.DBG = [];
+  for (const [ab, msl] of [[52,0.15],[52,0.2],[0,0.2],[0,0.3]]) {
     const R = runEngine(o, h, l, c, 0.15, SK, null, null, 2, 0.5, false, true, 200, true, 0.5, false, true, true, 1, true, 0.15, 0, false, 0, ab, 0.5, msl);
+    out.push(DBG.slice(-3).map(z=>D(z.t)+" res "+JSON.stringify(z.lines.map(q=>[D(q[0]),+q[1].toPrecision(3),+q[2].toPrecision(3),q[3]]))+" pt "+JSON.stringify(z.pt)).join(" || ")); DBG.length = 0;
     out.push("ab" + ab + " msl" + msl + ": trades " + (R.trades.map(t=>D(t.et)+" "+t.name+" "+t.entry.toPrecision(3)+" SL "+t.stop.toPrecision(3)+" ออก "+D(t.xt)+" "+t.why).join(";")||"-") + " | pos " + (R.state.pos ? D(R.state.et)+" "+R.state.name+" "+R.state.entry.toPrecision(3)+" SL "+R.state.stop.toPrecision(3)+" แตะ "+R.state.touch : "-") + " skip " + JSON.stringify(R.state.skipLast));
   }
  } catch (e) { out.push("ERR " + e + " " + e.stack); }
