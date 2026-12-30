@@ -354,7 +354,7 @@ function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kP
       if (r) { enterSub(n, r, tail); fresh = r.j === tail.c.length - 1; if (fwl <= stop) slHit = true; watch = []; }
     }
   }
-  const state = { skipLast, n, close: tail && tail.c.length ? tail.c[tail.c.length - 1] : c[t], atr: atr[t], rsi: rsi[t], pos, watch, H, L, HC: CLUS > 0 ? clusF(H, 1, t) : H, LC: CLUS > 0 ? clusF(L, -1, t) : L, fresh, slHit, sub: kindSub, eSub };
+  const state = { atrT: atrL[t], skipLast, n, close: tail && tail.c.length ? tail.c[tail.c.length - 1] : c[t], atr: atr[t], rsi: rsi[t], pos, watch, H, L, HC: CLUS > 0 ? clusF(H, 1, t) : H, LC: CLUS > 0 ? clusF(L, -1, t) : L, fresh, slHit, sub: kindSub, eSub };
   if (pos) Object.assign(state, { entry: epx, stop, et, touch: tch, line: eline, esup, name: ename, elen, psh, psl, pshRsi });
   return { trades, state };
 }
@@ -828,7 +828,7 @@ function drawChart(cvs, o) {
   for (let i = s; i < n; i++) { const c = d.c[i] >= d.o[i] ? up : dn; g.strokeStyle = c; g.fillStyle = c; g.beginPath(); g.moveTo(X(i), Y(d.h[i])); g.lineTo(X(i), Y(d.l[i])); g.stroke();
     const y1 = Y(Math.max(d.o[i], d.c[i])), y2 = Y(Math.min(d.o[i], d.c[i])); g.fillRect(X(i) - bw / 2, y1, bw, Math.max(1, y2 - y1)); }
   const seg = (ln, col, piv, sign) => { if (!ln) return; const a = Math.max(ln[0], s); g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); const b = o.lineEnd !== undefined ? Math.max(a + 1, o.lineEnd) : n; g.moveTo(X(a), Y(lineAt(ln, a))); g.lineTo(X(b), Y(lineAt(ln, b))); g.stroke();
-    g.lineWidth = 2; for (const [i, v] of piv) { const dv = Math.abs(v - lineAt(ln, i)); if (i < a || dv > TOL * o.st.atr) continue;
+    g.lineWidth = 2; for (const [i, v] of piv) { const dv = Math.abs(v - lineAt(ln, i)); if (i < a || dv > TOL * (o.st.atrT || o.st.atr)) continue;
       const on = dv <= EXACT * o.st.atr;      // วงกลมทึบ = ไส้แตะเส้นจริง, วงกลมจางเส้นประ = ใกล้เส้นแต่ไม่ได้แตะ (ยังนับเป็นจุดแตะตามกติกา)
       g.globalAlpha = on ? 1 : 0.45; g.setLineDash(on ? [] : [3, 3]); g.beginPath(); g.arc(X(i), Y(v), 5, 0, 6.3); g.stroke(); if (on) { g.globalAlpha = 0.35; g.fillStyle = col; g.fill(); }
       g.globalAlpha = 1; g.setLineDash([]); } };
