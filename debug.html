@@ -195,7 +195,7 @@ function runEngine(o, h, l, c, maxSL = 9, skip = [], sub = null, tail = null, kP
     for (const ln of lines) {
       const [a, va, m, tc] = ln, lv = va + m * (t - a), lvp = va + m * (t - 1 - a);
       if (c[t] - lv > BRK * atr[t] && c[t - 1] - lvp <= BRK * atr[t]) { if (tc >= MIN_TOUCH && (best === null || tc > best[3])) best = [a, va, m, tc, lv]; }
-      else if (c[t] - lv <= TOL * atr[t]) keep.push(ln);
+      else if (c[t] - lv <= TOL * atr[t] && !(BODY >= 0 && Math.max(o[t], c[t]) - lv > BODY * atrL[t])) keep.push(ln);   // เนื้อเทียนที่ตามมาห้ามข้ามเส้นเช่นกัน
     }
     lines = keep;
     // RSI ขัดแย้งกับราคาตอนทะลุ (ราคาสูงกว่าจุดสูงที่ยืนยันแล้วล่าสุด แต่ RSI ต่ำกว่า RSI ที่จุดนั้น): ไม่เข้า
@@ -231,7 +231,7 @@ const SK = ["Channel Up","Rising Wedge","Channel Down","Ascending Triangle"];
 const B = "https://data-api.binance.vision/api/v3/klines?symbol=";
 const get = async (s, iv) => (await (await fetch(B + s + "&interval=" + iv + "&limit=1000")).json()).filter(r => r[6] < Date.now()).map(r => ({ t: r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4] }));
 (async () => { const out = []; try {
- for (const s of ["AUCTIONUSDT", "YFIUSDT", "FILUSDT"]) {
+ for (const s of ["AUCTIONUSDT", "YFIUSDT", "FILUSDT", "QTUMUSDT", "ILVUSDT"]) {
   const w = await get(s, "1w"), dd = await get(s, "1d"); const n = w.length;
   const d = { t: w.map(x=>x.t), o: w.map(x=>x.o), h: w.map(x=>x.h), l: w.map(x=>x.l), c: w.map(x=>x.c) };
   const step = 7*864e5, off = 4*864e5, key = (ts) => Math.floor((ts - off) / step) * step + off, at = new Map(d.t.map((t, i) => [t, i])), nextT = d.t[n - 1] + step;
