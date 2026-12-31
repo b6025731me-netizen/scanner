@@ -511,6 +511,24 @@ async function klines(sym, tfk) {            // คืนเฉพาะแท�
   const seen = new Set(); rows = rows.filter((r) => !seen.has(r[0]) && seen.add(r[0])).sort((a, b) => a[0] - b[0]);
   return { t: rows.map((r) => r[0]), o: rows.map((r) => r[1]), h: rows.map((r) => r[2]), l: rows.map((r) => r[3]), c: rows.map((r) => r[4]), v: rows.map((r) => r[5]) };
 }
+async function liveBar(sym, tf) {            // แท่งที่กำลังวิ่ง (ยังไม่ปิด) สำหรับแสดงบนกราฟเท่านั้น สัญญาณยังใช้แท่งที่ปิดแล้ว
+  const now = Date.now(), alt = ALT.get(sym);
+  try {
+    if (SRC.base === "okx") return null;
+    if (alt === "Gate") {
+      const pair = sym.replace(/USDT$/, "_USDT");
+      if (tf === "1w") { const g = await getJSON("https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=" + pair + "&interval=1d&limit=8"), W = 7 * 24 * H1, off = 4 * 24 * H1, wk = Math.floor((now - off) / W) * W + off; let b = null;
+        for (const r of g) { const t = +r[0] * 1000; if (t < wk) continue; if (!b) b = [wk, +r[5], +r[3], +r[4], +r[2]]; else { b[2] = Math.max(b[2], +r[3]); b[3] = Math.min(b[3], +r[4]); b[4] = +r[2]; } } return b; }
+      const g = await getJSON("https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=" + pair + "&interval=" + tf + "&limit=2"), r = g[g.length - 1];
+      return r && !(r[7] === "true" || r[7] === true) ? [+r[0] * 1000, +r[5], +r[3], +r[4], +r[2]] : null;
+    }
+    let url = SRC.base + "/api/v3/klines?symbol=" + sym + "&interval=" + tf + "&limit=2", f = 1;
+    if (alt === "Futures") url = "https://fapi.binance.com/fapi/v1/klines?symbol=" + sym + "&interval=" + tf + "&limit=2";
+    else if (alt && alt.startsWith("Spot")) { const m = sym.match(/^(1000000|100000|10000|1000)(.+)USDT$/); if (!m) return null; f = +m[1]; url = SRC.base + "/api/v3/klines?symbol=" + m[2] + "USDT&interval=" + tf + "&limit=2"; }
+    const k = await getJSON(url), r = k[k.length - 1];
+    return r && r[6] >= now ? [+r[0], +r[1] * f, +r[2] * f, +r[3] * f, +r[4] * f] : null;
+  } catch (e) { return null; }
+}
 function plan(entry, stop, tf) {
   const sl = (entry - stop) / entry, lev = Math.max(1, Math.min(Math.floor(CFG.maxLev), Math.floor(1 / (sl * 1.5 + 0.01)))), risk = CFG[RKEY[tf]];
   const notional = Math.min(CFG.equity * risk / 100 / sl, CFG.equity * lev);
@@ -663,7 +681,14 @@ const tfTag = (tf) => "<span class='tag tf'>" + TF[tf].label + "</span>";
 const kv = (k, v, s) => "<div class='kv'><div class='k'>" + k + "</div><div class='v'>" + v + "</div>" + (s ? "<div class='s'>" + s + "</div>" : "") + "</div>";
 let CH = new Map(), CID = 0;
 function cv(o) { const id = "cv" + (CID++); CH.set(id, o); return "<canvas id='" + id + "' class='chart'></canvas>"; }
-function drawVisible() { for (const [id, o] of CH) { const el = document.getElementById(id); if (el && !el.dataset.ok && el.clientWidth > 0) { drawChart(el, o); el.dataset.ok = "1"; el.onclick = () => { o.full = !o.full; drawChart(el, o); }; } } }
+function drawVisible() { for (const [id, o] of CH) { const el = document.getElementById(id); if (el && !el.dataset.ok && el.clientWidth > 0) { drawChart(el, o); el.dataset.ok = "1"; el.onclick = () => { o.full = !o.full; drawChart(el, o); }; refreshLive(el, o); } } }
+async function refreshLive(el, o) {       // ดึงแท่งที่กำลังวิ่งมาวาดต่อท้ายกราฟ
+  if (!o.sym || !o.tf || o.busy) return; o.busy = true;
+  const b = await liveBar(o.sym, o.tf); o.busy = false;
+  if (b && document.body.contains(el)) { o.live = b; drawChart(el, o); }
+}
+setInterval(() => { if (document.hidden) return; const vh = window.innerHeight;
+  for (const [id, o] of CH) { const el = document.getElementById(id); if (!el || !el.dataset.ok || !el.clientWidth) continue; const r = el.getBoundingClientRect(); if (r.bottom > 0 && r.top < vh) refreshLive(el, o); } }, 15000);
 function mount(sel, html) { const el = $(sel); el.innerHTML = html; el.querySelectorAll("details").forEach((d) => d.addEventListener("toggle", drawVisible)); drawVisible(); }
 function subOf(tf) { return CFG.early && TF[tf].sub ? TF[tf].sub : null; }
 function freshCard(x, port) {
@@ -675,7 +700,7 @@ function freshCard(x, port) {
   return "<div class='card buy'><div class='top'><span class='sym'>" + esc(base(x.sym)) + "</span>" + (ALT.has(x.sym) ? "<span class='tag'>" + ALT.get(x.sym) + "</span>" : "") + "" + tfTag(tf) + (x.f ? qTag(x.f) : "") + "</div>" +
     "<div class='grid'>" + kv("ราคาเข้า", fnum(s.entry)) + kv("ตัดขาดทุน (SL)", fnum(s.stop), "-" + p.slPct.toFixed(2) + "%") + kv("ขนาดไม้", money(p.notional), p.lev + "x • วาง " + money(p.margin)) + "</div>" +
     "<div class='mut'>" + esc(PAT[s.name] || s.name) + " • ถ้าโดน SL เสีย " + money(p.riskAmt) + " USDT (" + (p.riskAmt / CFG.equity * 100).toFixed(2) + "% ของทุน)</div>" +
-    w.map((t) => "<div class='warn'>" + t + "</div>").join("") + cv({ d: x.d, st: s, line: s.line, sup: s.esup, entry: s.entry, stop: s.stop }) +
+    w.map((t) => "<div class='warn'>" + t + "</div>").join("") + cv({ sym: x.sym, tf: x.tf, d: x.d, st: s, line: s.line, sup: s.esup, entry: s.entry, stop: s.stop }) +
     "<details><summary>รายละเอียดและจุดออก</summary>" + tags(s.touch, s.esup, s.name) +
     "<div class='ok'>ผ่านครบทุกเงื่อนไข: แท่ง" + (sb ? " " + sb + " " : "") + "ล่าสุดปิดทะลุเส้นแนวต้าน" + (sb ? "ของรูปแบบ " + TF[tf].label : "") + (tf === "4h" && CFG.filt && x.f && x.f.btc !== null ? " • BTC 5 วัน " + sgn(x.f.btc) + "%" : "") + "</div>" + (x.f ? qBox(x.f) : "") +
     "<table><tr><td>Leverage แนะนำ (isolated)</td><td><b>" + p.lev + "x</b></td></tr><tr><td>ราคา liquidation โดยประมาณ</td><td>" + (p.liq ? fnum(p.liq) : "ไม่มี (1x)") + "</td></tr>" +
@@ -695,7 +720,7 @@ function holdCard(x) {
     "<span class='res " + (r >= 0 ? "ok" : "bad") + "'>" + sgn(pc, 2) + "% (" + sgn(r, 2) + "R)</span></div>" +
     "<div class='grid'>" + kv("เข้าที่", fnum(s.entry)) + kv("ล่าสุด", fnum(s.close)) + kv("ตัดขาดทุน (SL)", fnum(s.stop)) + "</div>" + holdWarn(x).map((t) => "<div class='warn'>" + t + "</div>").join("") +
     "<details><summary>กราฟ จุดออก และรายละเอียด</summary><span class='tag'>เข้า " + tfmt(s.tIn) + (sb ? " (แท่ง " + sb + ")" : "") + "</span><span class='tag'>ถือ " + Math.max(0, s.n - 1 - s.et) + " แท่ง</span>" + (x.f && x.f.ok ? qTag(x.f) : "") + tags(s.touch, s.esup, s.name) +
-    "<div class='sub'>จุดออก (เกิดข้อใดก่อน)</div>" + exitList(s) + cv({ d: x.d, st: s, line: s.line, sup: s.esup, entry: s.entry, stop: s.stop }) + "</details></div>";
+    "<div class='sub'>จุดออก (เกิดข้อใดก่อน)</div>" + exitList(s) + cv({ sym: x.sym, tf: x.tf, d: x.d, st: s, line: s.line, sup: s.esup, entry: s.entry, stop: s.stop }) + "</details></div>";
 }
 function watchRow(w, withTf) { return "<tr><td>" + esc(base(w.sym)) + "</td>" + (withTf ? "<td>" + TF[w.tf].label + "</td>" : "") + "<td>" + esc(PAT[w.name] || w.name) + "</td><td>" + fnum(w.trig) + "</td><td>" + sgn(w.dist, 2) + "%</td>" + (withTf ? "" : "<td>" + fnum(w.sl) + "</td>") + "</tr>"; }
 function portBox(P) {
@@ -762,7 +787,7 @@ function renderTF(tf) {
     H.push("<div class='card'><div class='scroll'><table><tr><th>เหรียญ</th><th>รูปแบบ</th><th>ต้องปิดเหนือ</th><th>ห่าง</th><th>SL ถ้าทะลุ</th></tr>" + R.watch.map((w) => watchRow(w, false)).join("") +
       "</table></div><div class='mut'>ระดับ \"ต้องปิดเหนือ\" คิดสำหรับแท่งถัดไป เส้นเอียงจึงเปลี่ยนทุกแท่ง • ต้องรอ<b>แท่งปิด</b> ราคาแตะระหว่างแท่งยังไม่นับ • เรียงจากใกล้ทะลุที่สุด</div></div>");
     for (const w of R.watch.slice(0, SHOWALL ? 999 : 8)) H.push("<div class='card watch'><div class='top'><span class='sym'>" + esc(base(w.sym)) + "</span>" + (ALT.has(w.sym) ? "<span class='tag'>" + ALT.get(w.sym) + "</span>" : "") + "<span class='tag'>ห่าง " + sgn(w.dist, 2) + "%</span><span class='tag pat'>" + esc(PAT[w.name] || w.name) + "</span></div>" +
-      "<details><summary>ดูกราฟ</summary>" + tags(w.line[3], w.sup, "", [onLine(w.line, w.st.HC || w.st.H, w.st.atr), onLine(w.sup, w.st.LC || w.st.L, w.st.atr)]) + cv({ d: w.d, st: w.st, line: w.line, sup: w.sup, trigger: w.trig, stop: w.sl }) + "</details></div>");
+      "<details><summary>ดูกราฟ</summary>" + tags(w.line[3], w.sup, "", [onLine(w.line, w.st.HC || w.st.H, w.st.atr), onLine(w.sup, w.st.LC || w.st.L, w.st.atr)]) + cv({ sym: w.sym, tf: w.tf, d: w.d, st: w.st, line: w.line, sup: w.sup, trigger: w.trig, stop: w.sl }) + "</details></div>");
     if (R.watch.length > 8) H.push("<button class='btn2' onclick='SHOWALL=!SHOWALL;render()'>" + (SHOWALL ? "แสดงแค่ 8 ตัวที่ใกล้สุด" : "แสดงครบทั้ง " + R.watch.length + " ตัว") + "</button>");
   } else H.push("<div class='mut'>ยังไม่มีเหรียญที่กำลังก่อรูปแบบ</div>");
   if (R.short && R.short.length) H.push("<div class='mut'>ข้ามเพราะเหรียญใหม่ ข้อมูลยังไม่พอสำหรับกรอบ " + T_.label + ": " + esc(R.short.join(", ")) + "</div>");
@@ -812,6 +837,7 @@ function drawChart(cvs, o) {
   // สเกลราคา: ใช้เฉพาะช่วงตั้งแต่จุดแรกของเส้น ไม่ให้ไส้ยาวช่วงก่อนรูปแบบบีบรูปแบบจนแบน (แตะกราฟเพื่อดูช่วงราคาเต็ม)
   let rs = s; if (o.line && !o.full) rs = Math.max(s, Math.min(o.line[0], o.sup ? o.sup[0] : o.line[0]));
   let lo = Infinity, hi = -Infinity; for (let i = rs; i < n; i++) { lo = Math.min(lo, d.l[i]); hi = Math.max(hi, d.h[i]); }
+  const LB = o.live && o.live[0] > d.t[n - 1] ? o.live : null; if (LB) { lo = Math.min(lo, LB[3]); hi = Math.max(hi, LB[2]); }
   const lineAt = (ln, i) => ln[1] + ln[2] * (i - ln[0]); const lv = [o.entry, o.stop, o.trigger].filter((v) => v > 0);
   for (const ln of [o.line, o.sup]) if (ln) { lv.push(lineAt(ln, Math.max(ln[0], s)), lineAt(ln, o.lineEnd !== undefined ? o.lineEnd : n)); }
   for (const v of lv) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
@@ -827,12 +853,17 @@ function drawChart(cvs, o) {
   const up = css("--up"), dn = css("--dn"); g.save(); g.beginPath(); g.rect(0, padT - 2, W - padR + 2, Hh - padT - padB + 4); g.clip();
   for (let i = s; i < n; i++) { const c = d.c[i] >= d.o[i] ? up : dn; g.strokeStyle = c; g.fillStyle = c; g.beginPath(); g.moveTo(X(i), Y(d.h[i])); g.lineTo(X(i), Y(d.l[i])); g.stroke();
     const y1 = Y(Math.max(d.o[i], d.c[i])), y2 = Y(Math.min(d.o[i], d.c[i])); g.fillRect(X(i) - bw / 2, y1, bw, Math.max(1, y2 - y1)); }
+  if (LB) { const c = LB[4] >= LB[1] ? up : dn, x = X(n); g.globalAlpha = 0.6; g.strokeStyle = c; g.fillStyle = c; g.beginPath(); g.moveTo(x, Y(LB[2])); g.lineTo(x, Y(LB[3])); g.stroke();
+    const y1 = Y(Math.max(LB[1], LB[4])), y2 = Y(Math.min(LB[1], LB[4])); g.fillRect(x - bw / 2, y1, bw, Math.max(1, y2 - y1)); g.globalAlpha = 1; }
   const seg = (ln, col, piv, sign) => { if (!ln) return; const a = Math.max(ln[0], s); g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); const b = o.lineEnd !== undefined ? Math.max(a + 1, o.lineEnd) : n; g.moveTo(X(a), Y(lineAt(ln, a))); g.lineTo(X(b), Y(lineAt(ln, b))); g.stroke();
     g.lineWidth = 2; for (const [i, v] of piv) { const dv = Math.abs(v - lineAt(ln, i)); if (i < a || dv > TOL * (o.st.atrT || o.st.atr)) continue;
       const on = dv <= EXACT * o.st.atr;      // วงกลมทึบ = ไส้แตะเส้นจริง, วงกลมจางเส้นประ = ใกล้เส้นแต่ไม่ได้แตะ (ยังนับเป็นจุดแตะตามกติกา)
       g.globalAlpha = on ? 1 : 0.45; g.setLineDash(on ? [] : [3, 3]); g.beginPath(); g.arc(X(i), Y(v), 5, 0, 6.3); g.stroke(); if (on) { g.globalAlpha = 0.35; g.fillStyle = col; g.fill(); }
       g.globalAlpha = 1; g.setLineDash([]); } };
   seg(o.line, css("--res"), o.st.HC || o.st.H, 1); seg(o.sup, css("--sup"), o.st.LC || o.st.L, -1); g.restore();
+  if (LB) { const y = Y(LB[4]), col = LB[4] >= LB[1] ? up : dn; g.save(); g.setLineDash([2, 3]); g.strokeStyle = col; g.lineWidth = 1; g.beginPath(); g.moveTo(padL, y); g.lineTo(W - padR, y); g.stroke(); g.restore();
+    g.fillStyle = col; g.fillRect(W - padR + 1, y - 8, padR - 2, 16); g.fillStyle = "#fff"; g.textAlign = "left"; g.font = "bold 10px system-ui,sans-serif"; g.fillText(fnum(LB[4]), W - padR + 4, y); g.font = "11px system-ui,sans-serif";
+    g.fillStyle = css("--mut"); g.textAlign = "right"; g.font = "9px system-ui,sans-serif"; g.fillText("แท่งล่าสุดยังไม่ปิด • อัปเดตทุก 15 วินาที", W - padR - 2, Hh - padB + 2); g.font = "11px system-ui,sans-serif"; }
   if (rs > s) { let cut = false; for (let i = s; i < rs; i++) if (d.h[i] > INV(fb) || d.l[i] < INV(fa)) cut = true;
     if (cut) { g.fillStyle = css("--mut"); g.textAlign = "left"; g.font = "10px system-ui,sans-serif"; g.fillText("ไส้ก่อนรูปแบบถูกตัด • แตะเพื่อดูเต็ม", padL + 2, padT + 6); } }      // วงกลม = จุดแตะที่นับจริง (กรอบที่รวมจุดชิดกัน แสดงจุดเดียว)
   const hl = (v, col, txt, dash, dy = 0) => { if (!(v > 0)) return; g.strokeStyle = col; g.lineWidth = 1.2; g.setLineDash(dash); g.beginPath(); g.moveTo(padL, Y(v)); g.lineTo(W - padR, Y(v)); g.stroke(); g.setLineDash([]);
