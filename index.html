@@ -58,8 +58,9 @@ details{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}summary{
 </header>
 <main>
   <section id="tab-scan">
-    <div class="seg" role="group" aria-label="มุมมอง"><button id="tf-all">สรุป</button><button id="tf-4h">4H</button><button id="tf-1d">1D</button><button id="tf-1w">1W</button></div>
+    <div class="seg" role="group" aria-label="มุมมอง"><button id="tf-all">สรุป</button><button id="tf-1d">1D</button><button id="tf-1w">1W</button></div>
     <div class="bar"><button class="btn" id="btnScan">สแกนตอนนี้</button><span class="mut" id="next"></span></div>
+    <div class="bar"><label for="selGrp" style="margin:0">กลุ่มเหรียญ</label><select id="selGrp" style="flex:1"></select></div><div class="mut" id="grpNote"></div>
     <div id="scanOut"><div class="mut">กำลังดึงราคา...</div></div>
     <div class="warn">เครื่องมือนี้แสดงสัญญาณตามกติกาเท่านั้น ไม่ได้ส่งคำสั่งซื้อขาย และไม่ใช่คำแนะนำการลงทุน ระบบนี้แพ้ราว 2 ใน 3 ไม้ ราคา liquidation เป็นค่าประมาณ ให้ยึดตัวเลขที่กระดานแสดง</div>
   </section>
@@ -113,20 +114,20 @@ details{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}summary{
     <h2>ตั้งค่า</h2>
     <div class="card">
       <label for="fEquity">ทุน (USDT)</label><input type="number" id="fEquity" min="1" step="any" inputmode="decimal">
-      <label>ความเสี่ยงต่อไม้ (% ของทุน) ค่าที่ใช้ในผลทดสอบ: 4H 0.25, 1D 0.50, 1W 1.00</label>
-      <div class="row3"><div><label for="fRisk4" style="margin-top:0">4H</label><input type="number" id="fRisk4" min="0.01" step="any" inputmode="decimal"></div><div><label for="fRisk1d" style="margin-top:0">1D</label><input type="number" id="fRisk1d" min="0.01" step="any" inputmode="decimal"></div><div><label for="fRisk1w" style="margin-top:0">1W</label><input type="number" id="fRisk1w" min="0.01" step="any" inputmode="decimal"></div></div>
+      <label>ความเสี่ยงต่อไม้ (% ของทุน) ค่าที่ใช้ในผลทดสอบ: 1D 0.50, 1W 1.00</label>
+      <div class="row3"><div style="display:none"><label for="fRisk4" style="margin-top:0">4H</label><input type="number" id="fRisk4" min="0.01" step="any" inputmode="decimal"></div><div><label for="fRisk1d" style="margin-top:0">1D</label><input type="number" id="fRisk1d" min="0.01" step="any" inputmode="decimal"></div><div><label for="fRisk1w" style="margin-top:0">1W</label><input type="number" id="fRisk1w" min="0.01" step="any" inputmode="decimal"></div></div>
       <div class="row2"><div><label for="fMaxPos">เพดานจำนวนไม้ที่ถือพร้อมกัน</label><input type="number" id="fMaxPos" min="1" step="1" inputmode="numeric"></div><div><label for="fMaxExp">เพดานมูลค่ารวม (% ของทุน)</label><input type="number" id="fMaxExp" min="1" step="any" inputmode="decimal"></div></div>
       <label for="fLev">Leverage สูงสุด</label><input type="number" id="fLev" min="1" step="1" inputmode="numeric">
       <label for="fFee">ค่าธรรมเนียมต่อครั้ง (%)</label><input type="number" id="fFee" min="0.001" step="any" inputmode="decimal">
-      <div class="row3"><div><label for="selTop">เหรียญ 4H</label><select id="selTop"><option value="0">ทุกเหรียญ Futures</option><option value="20">Top 20</option><option value="50">Top 50</option><option value="100">Top 100</option><option value="200">Top 200</option><option value="300">Top 300</option></select></div>
+      <div class="row3"><div style="display:none"><label for="selTop">เหรียญ 4H</label><select id="selTop"><option value="0">ทุกเหรียญ Futures</option><option value="20">Top 20</option><option value="50">Top 50</option><option value="100">Top 100</option><option value="200">Top 200</option><option value="300">Top 300</option></select></div>
       <div><label for="selTopD">เหรียญ 1D</label><select id="selTopD"><option value="0">ทุกเหรียญ Futures</option><option value="20">Top 20</option><option value="50">Top 50</option><option value="100">Top 100</option><option value="200">Top 200</option><option value="300">Top 300</option></select></div>
       <div><label for="selTopW">เหรียญ 1W</label><select id="selTopW"><option value="0">ทุกเหรียญ Futures</option><option value="20">Top 20</option><option value="60">Top 60</option><option value="100">Top 100</option><option value="200">Top 200</option><option value="300">Top 300</option></select></div></div>
       <label for="fExtra">เหรียญที่ต้องสแกนเสมอ (คั่นด้วยจุลภาค เช่น NAORIS, ALGO) ไม่ขึ้นกับอันดับ Top ถ้า Binance ไม่มีคู่ Spot จะดึงจาก Binance Futures หรือ Gate.io แทน</label><input type="text" id="fExtra" autocapitalize="characters" spellcheck="false">
       <label for="selPat">แสดงเฉพาะรูปแบบ</label><select id="selPat"></select>
-      <div class="chk"><input type="checkbox" id="fStrict"><label for="fStrict" style="margin:0;color:inherit;font-size:14px">กรอบ 4H นับจุดแตะแบบสลับฝั่ง: ต้องชนแนวต้าน กลับไปชนแนวรับ แล้วกลับมาชนแนวต้านอีก จึงนับเป็นครั้งใหม่ (ปิด = นับเมื่อราคาย่อออกจากเส้นครึ่งทาง เหมือนกรอบอื่น)</label></div>
+      <div class="chk" style="display:none"><input type="checkbox" id="fStrict"><label for="fStrict" style="margin:0;color:inherit;font-size:14px">กรอบ 4H นับจุดแตะแบบสลับฝั่ง: ต้องชนแนวต้าน กลับไปชนแนวรับ แล้วกลับมาชนแนวต้านอีก จึงนับเป็นครั้งใหม่ (ปิด = นับเมื่อราคาย่อออกจากเส้นครึ่งทาง เหมือนกรอบอื่น)</label></div>
       <div class="chk"><input type="checkbox" id="fEarly"><label for="fEarly" style="margin:0;color:inherit;font-size:14px">กรอบ 1W: เข้าเมื่อแท่ง 1D ปิดทะลุ ไม่ต้องรอแท่งสัปดาห์ปิด</label></div>
-      <div class="chk"><input type="checkbox" id="fFilt"><label for="fFilt" style="margin:0;color:inherit;font-size:14px">ใช้ตัวกรอง BTC 5 วันเป็นบวก (เฉพาะกรอบ 4H)</label></div>
-      <div class="chk"><input type="checkbox" id="fAuto"><label for="fAuto" style="margin:0;color:inherit;font-size:14px">สแกนเองทุกครั้งที่แท่ง 4H ปิด (ต้องเปิดหน้านี้ค้างไว้)</label></div>
+      <div class="chk" style="display:none"><input type="checkbox" id="fFilt"><label for="fFilt" style="margin:0;color:inherit;font-size:14px">ใช้ตัวกรอง BTC 5 วันเป็นบวก (เฉพาะกรอบ 4H)</label></div>
+      <div class="chk"><input type="checkbox" id="fAuto"><label for="fAuto" style="margin:0;color:inherit;font-size:14px">สแกนเองทุกครั้งที่แท่ง 1D ปิด (ต้องเปิดหน้านี้ค้างไว้)</label></div>
     </div>
     <div class="mut">ค่าที่ตั้งจะถูกจำไว้ในเบราว์เซอร์เครื่องนี้</div>
   </section>
@@ -367,8 +368,8 @@ const STOCKS = new Set(["NVDA","TSLA","AAPL","MSFT","AMZN","GOOGL","GOOG","META"
   "SPCX","SOXL","TQQQ","SQQQ","SPXL","NVDL","TSLL","GLD","SLV","IBIT","NFLX","MU","AVGO","ORCL","BABA","TSM","UBER","GME","IBM","JPM","DIS","NKE","PYPL","SMCI","ARM"]);
 const LEV = ["UP","DOWN","BULL","BEAR"];
 const BINANCE = ["https://data-api.binance.vision","https://api.binance.com","https://api1.binance.com"];
-const DEF = { equity: 1000, risk4: 0.25, risk1d: 0.5, risk1w: 1, maxLev: 10, fee: 0.05, nCoins: 0, nCoinsD: 0, nCoinsW: 0, maxPos: 10, maxExp: 150, auto: true, tf: "all", pat: "all", filt: true, early: true, strict: true, extra: "NAORIS", futMig: 0 };
-const H1 = 3600 * 1000, NW = 60, TFS = ["4h", "1d", "1w"], RKEY = { "4h": "risk4", "1d": "risk1d", "1w": "risk1w" };
+const DEF = { equity: 1000, risk4: 0.25, risk1d: 0.5, risk1w: 1, maxLev: 10, fee: 0.05, nCoins: 0, nCoinsD: 0, nCoinsW: 0, maxPos: 10, maxExp: 150, grp: "all", auto: true, tf: "all", pat: "all", filt: true, early: true, strict: true, extra: "NAORIS", futMig: 0 };
+const H1 = 3600 * 1000, NW = 60, TFS = ["1d", "1w"], RKEY = { "4h": "risk4", "1d": "risk1d", "1w": "risk1w" };
 const TF = {
   "4h": { div: true, maxSL: 0.08, label: "4H", step: 4 * H1, okx: "4H", flat: 180, note: "", risk: 0.25, min: 200 },
   "1d": { div: true, keyN: true, fit: true, clus: 1, ordr: true, tip: true, ct: 0.15, body: 0, win: 200, ab: 120, ovl: 0.3, msl: 0.12, xf: true, rtol: 0.15, skip: ["Channel Up", "Rising Wedge", "Channel Down", "Ascending Triangle"], maxSL: 0.25, label: "1D", step: 24 * H1, okx: "1Dutc", flat: 60, note: "กติกา 1D ปรับเมื่อ 29 ธ.ค. 2026 ให้จับรูปแบบยาวได้ (มองย้อน 200 วัน) รับเส้นชันขึ้น และไม่นับจุดกลับตัวที่เกิดก่อนหรือตรงแท่งเข้าเป็นสัญญาณออก ตัดเส้นทิ้งทันทีถ้าแท่งที่ตามมามีเนื้อเทียนข้ามเส้น และนับจุดแตะเฉพาะไส้ที่แตะเส้นจริง (ห่างไม่เกิน 0.15 ATR) ผลทดสอบ 1,140 ไม้ กำไรเฉลี่ย +0.89R ต่อไม้ (ปี 2025-26 +0.16R) ตัวเลขในหน้าสถิติยังเป็นของกติกาเดิม", risk: 0.5, min: 150 },
@@ -381,6 +382,7 @@ const ALT = new Map();      // เหรียญที่ไม่มีคู�
 let CFG = Object.assign({}, DEF), SRC = { name: null, base: null }, RES = {}, LAST = null, TIMER = null, BUSY = false, SHOWALL = false, JR = [];
 const JKEY = "ls4h_journal"; let JPIC = 10;
 function loadCfg() { try { const s = JSON.parse(localStorage.getItem("ls4h_cfg") || "{}"); for (const k in DEF) if (k in s && typeof s[k] === typeof DEF[k]) CFG[k] = s[k]; if (CFG.tf !== "all" && !TF[CFG.tf]) CFG.tf = "all";
+  if (CFG.tf === "4h") CFG.tf = "all";      // เลิกใช้กรอบ 4H
   if (!CFG.futMig) { CFG.nCoins = CFG.nCoinsD = CFG.nCoinsW = 0; CFG.futMig = 1; saveCfg(); }      // ครั้งเดียว: เปลี่ยนจาก Top เป็นทุกเหรียญ Futures ตามที่ผู้ใช้ขอ (เปลี่ยนกลับได้ในตั้งค่า)
   } catch (e) { /* ไม่มีที่เก็บก็ใช้ค่าเริ่มต้น */ } }
 function saveCfg() { try { localStorage.setItem("ls4h_cfg", JSON.stringify(CFG)); } catch (e) { /* เงียบไว้ */ } }
@@ -626,7 +628,7 @@ async function scan() {
     if (!RES.at) $("#scanOut").innerHTML = "<div class='warn'><b>ดึงราคาไม่ได้</b> ถ้าคุณเปิดไฟล์นี้จากหน้าแสดงตัวอย่างในแอป Claude หรือแอปแชตอื่น หน้านั้นไม่อนุญาตให้ต่ออินเทอร์เน็ต ให้ดาวน์โหลดไฟล์แล้วเปิดด้วย Chrome หรือเปิดผ่านลิงก์ GitHub Pages ถ้าเปิดใน Chrome แล้วยังไม่ได้ ให้กดสแกนอีกครั้ง หรือแคปหน้าจอส่งให้ Claude</div>";
   } finally { BUSY = false; $("#btnScan").disabled = false; schedule(); }
 }
-function setView() { LAST = RES.at ? RES[CFG.tf === "all" ? "4h" : CFG.tf] : null; }
+function setView() { LAST = RES.at ? RES[CFG.tf === "all" ? "1d" : CFG.tf] : null; }
 // ไม้ที่ระบบถืออยู่จริงตามกติกา (ไม่รวมไม้ที่ไม่ผ่านตัวกรองตอนเข้า)
 function positions() { const a = []; if (RES.at) for (const tf of TFS) for (const x of RES[tf].fresh.concat(RES[tf].hold)) if (!x.f || x.f.ok) a.push(x); return a; }
 function portfolio() {
@@ -676,6 +678,31 @@ function tags(touch, sup, name, ex) {
   const x = (k) => (k === null || k === undefined ? "" : " (ชิดเส้น " + k + ")");
   return (name ? "<span class='tag pat'>" + esc(patName(name)) + "</span>" : "") + "<span class='tag'>แนวต้านแตะ " + touch + " จุด" + x(ex && ex[0]) + "</span>" + (sup ? "<span class='tag'>แนวรับแตะ " + sup[3] + " จุด" + x(ex && ex[1]) + "</span>" : ""); }
 const patOK = (name) => CFG.pat === "all" || CFG.pat === name;
+// กลุ่มเหรียญจาก CoinGecko (หมวดหมู่ตามมูลค่าตลาด 250 อันดับแรกของแต่ละหมวด) เก็บไว้ในเครื่อง 7 วัน เทียบด้วยชื่อย่อเหรียญ ชื่อซ้ำกันอาจเข้าผิดกลุ่มได้บ้าง
+const GRP = [["meme-token", "Meme"], ["artificial-intelligence", "AI"], ["layer-1", "Layer 1"], ["layer-2", "Layer 2"], ["decentralized-finance-defi", "DeFi"], ["gaming", "GameFi"], ["real-world-assets-rwa", "RWA"], ["depin", "DePIN"]];
+let GMAP = new Map(), GLOADING = false;
+const gsym = (sym) => base(sym).toUpperCase().replace(/^(1000000|100000|10000|1000|1M)(?=[A-Z])/, "");
+function grpOf(sym) { return GMAP.get(gsym(sym)) || null; }
+const grpOK = (sym) => { if (CFG.grp === "all") return true; const g = grpOf(sym); if (CFG.grp === "other") return !g; return !!g && g.has(CFG.grp); };
+function setGroups(data) { GMAP = new Map(); for (const [lab, arr] of Object.entries(data)) for (const x of arr) { const k = x.toUpperCase(); if (!GMAP.has(k)) GMAP.set(k, new Set()); GMAP.get(k).add(lab); } }
+async function loadGroups() {
+  let c = null; try { c = JSON.parse(localStorage.getItem("grp_cache") || "null"); } catch (e) { c = null; }
+  if (c && c.data) setGroups(c.data);
+  const fresh = c && c.at && Date.now() - c.at < 7 * 864e5 && Object.keys(c.data || {}).length === GRP.length;
+  grpNote(); if (fresh || GLOADING) return; GLOADING = true; const data = (c && c.data) || {};
+  for (const [id, lab] of GRP) {
+    if (fresh) break; let ok = false;
+    for (let a = 0; a < 3 && !ok; a++) {
+      try { const r = await getJSON("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&category=" + id + "&order=market_cap_desc&per_page=250&page=1"); data[lab] = r.map((x) => x.symbol); ok = true; }
+      catch (e) { await new Promise((z) => setTimeout(z, 20000)); }      // CoinGecko จำกัดจำนวนครั้งต่อนาที รอแล้วลองใหม่
+    }
+    setGroups(data); grpNote(); await new Promise((z) => setTimeout(z, 3000));
+  }
+  GLOADING = false; if (Object.keys(data).length) { try { localStorage.setItem("grp_cache", JSON.stringify({ at: Object.keys(data).length === GRP.length ? Date.now() : 0, data })); } catch (e) {} }
+  grpNote(); if (RES.at && CFG.grp !== "all") render();
+}
+function grpNote() { const n = $("#grpNote"); if (!n) return; const k = new Set(); for (const v of GMAP.values()) for (const x of v) k.add(x);
+  n.textContent = GLOADING ? "กำลังโหลดกลุ่มเหรียญจาก CoinGecko (" + k.size + "/" + GRP.length + " กลุ่ม)..." : k.size ? "กลุ่มจาก CoinGecko • เหรียญหนึ่งอยู่ได้หลายกลุ่ม" : "โหลดกลุ่มเหรียญไม่ได้ ลองใหม่ภายหลัง"; }
 const sgn = (v, k = 1) => (v >= 0 ? "+" : "") + v.toFixed(k);
 const tfTag = (tf) => "<span class='tag tf'>" + TF[tf].label + "</span>";
 const kv = (k, v, s) => "<div class='kv'><div class='k'>" + k + "</div><div class='v'>" + v + "</div>" + (s ? "<div class='s'>" + s + "</div>" : "") + "</div>";
@@ -689,7 +716,10 @@ async function refreshLive(el, o) {       // ดึงแท่งที่ก�
 }
 setInterval(() => { if (document.hidden) return; const vh = window.innerHeight;
   for (const [id, o] of CH) { const el = document.getElementById(id); if (!el || !el.dataset.ok || !el.clientWidth) continue; const r = el.getBoundingClientRect(); if (r.bottom > 0 && r.top < vh) refreshLive(el, o); } }, 15000);
-function mount(sel, html) { const el = $(sel); el.innerHTML = html; el.querySelectorAll("details").forEach((d) => d.addEventListener("toggle", drawVisible)); drawVisible(); }
+// เปิดกราฟที่ผู้ใช้เปิดค้างไว้ต่อหลังวาดหน้าใหม่
+function dkey(d, seen) { const c = d.closest(".card"), sy = c && c.querySelector(".sym"), tg = c && c.querySelector(".tf"), sm = d.querySelector("summary"); let k = (sy ? sy.textContent : "") + "|" + (tg ? tg.textContent : "") + "|" + (sm ? sm.textContent : ""); const n = (seen[k] = (seen[k] || 0) + 1); return k + "|" + n; }
+function mount(sel, html) { const el = $(sel), seen0 = {}, open = new Set(); el.querySelectorAll("details").forEach((d) => { const k = dkey(d, seen0); if (d.open) open.add(k); }); el.innerHTML = html;
+  if (open.size) { const seen1 = {}; el.querySelectorAll("details").forEach((d) => { if (open.has(dkey(d, seen1))) d.open = true; }); } el.querySelectorAll("details").forEach((d) => d.addEventListener("toggle", drawVisible)); drawVisible(); }
 function subOf(tf) { return CFG.early && TF[tf].sub ? TF[tf].sub : null; }
 function freshCard(x, port) {
   const s = x.st, tf = x.tf, sb = s.sub ? TF[TF[tf].sub].label : "", p = plan(s.entry, s.stop, tf), w = [];
@@ -733,11 +763,11 @@ function portBox(P) {
 }
 function renderAll() {
   const H = [], P = portfolio(), fresh = [], hold = [], watch = [];
-  for (const tf of TFS) { const R = RES[tf]; for (const x of R.fresh) if (!x.f || x.f.ok) fresh.push(x); for (const x of R.hold) if (!x.f || x.f.ok) hold.push(x); for (const w of R.watch) watch.push(w); }
+  for (const tf of TFS) { const R = RES[tf]; for (const x of R.fresh) if ((!x.f || x.f.ok) && grpOK(x.sym)) fresh.push(x); for (const x of R.hold) if ((!x.f || x.f.ok) && grpOK(x.sym)) hold.push(x); for (const w of R.watch) if (grpOK(w.sym)) watch.push(w); }
   fresh.sort((a, b) => (b.f ? b.f.lv[3] : 0) - (a.f ? a.f.lv[3] : 0));
-  const b4 = RES["4h"].btcNow;
+  const b4 = RES["4h"] ? RES["4h"].btcNow : undefined;
   H.push("<div class='mut'>ทุน " + money(CFG.equity) + " USDT • ความเสี่ยงต่อไม้ " + TFS.map((tf) => TF[tf].label + " " + CFG[RKEY[tf]].toFixed(2) + "%").join(", ") + "</div>");
-  if (CFG.filt) H.push("<div class='" + (b4 > 0 ? "mut" : "warn") + "'>ตัวกรอง BTC (กรอบ 4H): 5 วันล่าสุด " + (b4 === undefined ? "ไม่มีข้อมูล" : sgn(b4) + "% " + (b4 > 0 ? "(ผ่าน)" : "(ไม่ผ่าน: กรอบ 4H จะไม่มีสัญญาณเข้าใหม่)")) + "</div>");
+  if (CFG.filt && RES["4h"]) H.push("<div class='" + (b4 > 0 ? "mut" : "warn") + "'>ตัวกรอง BTC (กรอบ 4H): 5 วันล่าสุด " + (b4 === undefined ? "ไม่มีข้อมูล" : sgn(b4) + "% " + (b4 > 0 ? "(ผ่าน)" : "(ไม่ผ่าน: กรอบ 4H จะไม่มีสัญญาณเข้าใหม่)")) + "</div>");
   H.push("<h2>ต้องทำตอนนี้</h2>");
   const closed = JR.filter((j) => !j.open && j.closedAt === RES.at);
   if (!fresh.length && !closed.length) H.push("<div class='card'><b>ไม่มีอะไรต้องทำ</b><div class='mut'>แท่งล่าสุดของทุกกรอบเวลาไม่มีสัญญาณเข้าใหม่ และไม่มีไม้ที่ระบบเพิ่งออก</div></div>");
@@ -761,7 +791,7 @@ function renderAll() {
 }
 function renderTF(tf) {
   const R0 = RES[tf], H = [], T_ = TF[tf], sb = subOf(tf), P = portfolio();
-  const R = Object.assign({}, R0, { fresh: R0.fresh.filter((x) => patOK(x.st.name)), hold: R0.hold.filter((x) => patOK(x.st.name)), watch: R0.watch.filter((x) => patOK(x.name)) });
+  const R = Object.assign({}, R0, { fresh: R0.fresh.filter((x) => patOK(x.st.name) && grpOK(x.sym)), hold: R0.hold.filter((x) => patOK(x.st.name) && grpOK(x.sym)), watch: R0.watch.filter((x) => patOK(x.name) && grpOK(x.sym)) });
   if (T_.note) H.push("<div class='warn'>" + T_.note + "</div>");
   if (tf === "4h" && R.n > 20) H.push("<div class='warn'>ผลทดสอบย้อนหลังของกรอบ 4H ดีที่สุดที่ 20 เหรียญแรก เหรียญอันดับ 21 ลงไปเพิ่มกำไรน้อยแต่ขาดทุนสูงสุดลึกขึ้นมาก</div>");
   if (tf === "1d" && R.n > 100) H.push("<div class='warn'>ผลทดสอบย้อนหลังของกรอบ 1D ใช้ 100 เหรียญแรก เหรียญที่เล็กกว่านั้นให้ผลแย่ลง</div>");
@@ -962,7 +992,7 @@ function drawCurve(cvs, pts) {
 }
 
 function schedule() {
-  clearTimeout(TIMER); const next = nextClose("4h");
+  clearTimeout(TIMER); const next = nextClose("1d");
   $("#next").textContent = "สแกนครั้งถัดไป " + tfmt(next) + (CFG.auto ? " (เองอัตโนมัติถ้าเปิดหน้านี้ค้างไว้)" : " (ปิดสแกนอัตโนมัติอยู่)");
   if (CFG.auto) TIMER = setTimeout(scan, Math.min(next - Date.now() + 25000, 2147000000));
 }
@@ -986,6 +1016,10 @@ function init() {
   $("#selTopW").addEventListener("change", () => { CFG.nCoinsW = parseInt($("#selTopW").value, 10); if (!(CFG.nCoinsW >= 0)) CFG.nCoinsW = 60; saveCfg(); if (!BUSY) scan(); });
   $("#selPat").innerHTML = "<option value='all'>ทุกรูปแบบ</option>" + Object.keys(PAT).map((k) => "<option value='" + k + "'>" + esc(patName(k)) + "</option>").join("");
   $("#selPat").addEventListener("change", () => { CFG.pat = $("#selPat").value; saveCfg(); if (RES.at) render(); });
+  $("#selGrp").innerHTML = "<option value='all'>ทุกกลุ่ม</option>" + GRP.map(([, lab]) => "<option value='" + lab + "'>" + lab + "</option>").join("") + "<option value='other'>อื่นๆ (ไม่อยู่ในกลุ่มข้างบน)</option>";
+  if (CFG.grp !== "all" && CFG.grp !== "other" && !GRP.some(([, l]) => l === CFG.grp)) CFG.grp = "all"; $("#selGrp").value = CFG.grp;
+  $("#selGrp").addEventListener("change", () => { CFG.grp = $("#selGrp").value; saveCfg(); if (RES.at) { render(); window.scrollTo(0, 0); } });
+  loadGroups();
   if (!OPT.includes(CFG.nCoins) && CFG.nCoins !== 0) CFG.nCoins = 20; if (!OPT.includes(CFG.nCoinsD) && CFG.nCoinsD !== 0) CFG.nCoinsD = 100; if (![0, 20, 60, 100, 200, 300].includes(CFG.nCoinsW)) CFG.nCoinsW = 60; if (CFG.pat !== "all" && !PAT[CFG.pat]) CFG.pat = "all"; syncControls();
   $("#fExtra").value = CFG.extra; $("#fExtra").addEventListener("change", () => { CFG.extra = $("#fExtra").value.trim(); saveCfg(); if (!BUSY) scan(); });
   $("#fAuto").checked = CFG.auto; $("#fAuto").addEventListener("change", () => { CFG.auto = $("#fAuto").checked; saveCfg(); schedule(); });
@@ -994,8 +1028,8 @@ function init() {
   $("#fFilt").checked = CFG.filt; $("#fFilt").addEventListener("change", () => { CFG.filt = $("#fFilt").checked; saveCfg(); if (!BUSY) scan(); });
   $("#btnScan").addEventListener("click", scan);
   for (const t of TABS) $("#nav-" + t).addEventListener("click", () => showTab(t));
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && RES.at && Date.now() - RES.at > 20 * 60 * 1000 && nextClose("4h") - TF["4h"].step > RES.at) scan(); });
-  let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (RES.at) render(); }, 250); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && RES.at && Date.now() - RES.at > 20 * 60 * 1000 && nextClose("1d") - TF["1d"].step > RES.at) scan(); });
+  let rz, lastW = window.innerWidth; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (window.innerWidth === lastW) return; lastW = window.innerWidth; if (RES.at) render(); }, 250); });      // มือถือเลื่อนจอแล้วแถบที่อยู่โผล่/หายจะส่ง resize มา ไม่ต้องวาดหน้าใหม่ (เคยทำให้กราฟที่เปิดไว้ปิดเอง)
   showTab("scan"); renderJournal(); scan();
 }
 document.addEventListener("DOMContentLoaded", init);
