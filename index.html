@@ -46,6 +46,7 @@ ol{margin:6px 0 0 20px;padding:0}ol li{margin:4px 0}
 .kv .k{font-size:12px;color:var(--mut)}.kv .v{font-size:16px;font-weight:700;overflow-wrap:anywhere;line-height:1.3}.kv .s{font-size:12px;color:var(--mut)}.kv .of{font-size:12px;font-weight:400;color:var(--mut)}
 details{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--hold);padding:5px 0}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.gchip{border:1px solid var(--line);background:transparent;color:inherit;border-radius:16px;padding:6px 12px;font-size:14px}.gchip.on{background:#2563eb;border-color:#2563eb;color:#fff}
 </style>
 </head>
 <body>
@@ -60,7 +61,7 @@ details{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}summary{
   <section id="tab-scan">
     <div class="seg" role="group" aria-label="มุมมอง"><button id="tf-all">สรุป</button><button id="tf-1d">1D</button><button id="tf-1w">1W</button></div>
     <div class="bar"><button class="btn" id="btnScan">สแกนตอนนี้</button><span class="mut" id="next"></span></div>
-    <div class="bar"><label for="selGrp" style="margin:0">กลุ่มเหรียญ</label><select id="selGrp" style="flex:1"></select></div><div class="mut" id="grpNote"></div>
+    <div class="mut" style="margin:8px 0 4px">กลุ่มเหรียญ (แตะเลือกได้หลายกลุ่ม ไม่เลือก = ทุกกลุ่ม)</div><div id="grpBox" style="display:flex;flex-wrap:wrap;gap:6px"></div><div class="mut" id="grpNote"></div>
     <div id="scanOut"><div class="mut">กำลังดึงราคา...</div></div>
     <div class="warn">เครื่องมือนี้แสดงสัญญาณตามกติกาเท่านั้น ไม่ได้ส่งคำสั่งซื้อขาย และไม่ใช่คำแนะนำการลงทุน ระบบนี้แพ้ราว 2 ใน 3 ไม้ ราคา liquidation เป็นค่าประมาณ ให้ยึดตัวเลขที่กระดานแสดง</div>
   </section>
@@ -679,11 +680,17 @@ function tags(touch, sup, name, ex) {
   return (name ? "<span class='tag pat'>" + esc(patName(name)) + "</span>" : "") + "<span class='tag'>แนวต้านแตะ " + touch + " จุด" + x(ex && ex[0]) + "</span>" + (sup ? "<span class='tag'>แนวรับแตะ " + sup[3] + " จุด" + x(ex && ex[1]) + "</span>" : ""); }
 const patOK = (name) => CFG.pat === "all" || CFG.pat === name;
 // กลุ่มเหรียญจาก CoinGecko (หมวดหมู่ตามมูลค่าตลาด 250 อันดับแรกของแต่ละหมวด) เก็บไว้ในเครื่อง 7 วัน เทียบด้วยชื่อย่อเหรียญ ชื่อซ้ำกันอาจเข้าผิดกลุ่มได้บ้าง
-const GRP = [["meme-token", "Meme"], ["artificial-intelligence", "AI"], ["layer-1", "Layer 1"], ["layer-2", "Layer 2"], ["decentralized-finance-defi", "DeFi"], ["gaming", "GameFi"], ["real-world-assets-rwa", "RWA"], ["depin", "DePIN"]];
+const GRP = [["meme-token", "Meme"], ["artificial-intelligence", "AI"], ["ai-agents", "AI Agents"], ["quantum-resistant", "Quantum"], ["layer-1", "Layer 1"], ["layer-2", "Layer 2"], ["decentralized-finance-defi", "DeFi"], ["gaming", "GameFi"], ["real-world-assets-rwa", "RWA"], ["depin", "DePIN"]];
 let GMAP = new Map(), GLOADING = false;
 const gsym = (sym) => base(sym).toUpperCase().replace(/^(1000000|100000|10000|1000|1M)(?=[A-Z])/, "");
 function grpOf(sym) { return GMAP.get(gsym(sym)) || null; }
-const grpOK = (sym) => { if (CFG.grp === "all") return true; const g = grpOf(sym); if (CFG.grp === "other") return !g; return !!g && g.has(CFG.grp); };
+const grpSel = () => (CFG.grp && CFG.grp !== "all" ? CFG.grp.split(",") : []);
+const grpOK = (sym) => { const sel = grpSel(); if (!sel.length) return true; const g = grpOf(sym); for (const k of sel) { if (k === "other" ? !g : g && g.has(k)) return true; } return false; };
+function grpUI() { const box = $("#grpBox"); if (!box) return; const sel = new Set(grpSel()), syms = new Set(); if (RES.at) for (const tf of TFS) for (const x of RES[tf].syms || []) syms.add(x);
+  const cnt = (lab) => { let k = 0; for (const x of syms) { const g = grpOf(x); if (lab === "other" ? !g : g && g.has(lab)) k++; } return k; };
+  box.innerHTML = GRP.map(([, l]) => [l, l]).concat([["other", "อื่นๆ"]]).map(([v, l]) => "<button class='gchip" + (sel.has(v) ? " on" : "") + "' data-g='" + v + "'>" + l + (syms.size ? " (" + cnt(v) + ")" : "") + "</button>").join("") + (sel.size ? "<button class='gchip' data-g='_clr'>ล้าง</button>" : "");
+  box.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { const g = b.dataset.g, cur = new Set(grpSel()); if (g === "_clr") cur.clear(); else if (cur.has(g)) cur.delete(g); else cur.add(g);
+    CFG.grp = cur.size ? [...cur].join(",") : "all"; saveCfg(); grpUI(); if (RES.at) render(); })); }
 function setGroups(data) { GMAP = new Map(); for (const [lab, arr] of Object.entries(data)) for (const x of arr) { const k = x.toUpperCase(); if (!GMAP.has(k)) GMAP.set(k, new Set()); GMAP.get(k).add(lab); } }
 async function loadGroups() {
   let c = null; try { c = JSON.parse(localStorage.getItem("grp_cache") || "null"); } catch (e) { c = null; }
@@ -699,9 +706,9 @@ async function loadGroups() {
     setGroups(data); grpNote(); await new Promise((z) => setTimeout(z, 3000));
   }
   GLOADING = false; if (Object.keys(data).length) { try { localStorage.setItem("grp_cache", JSON.stringify({ at: Object.keys(data).length === GRP.length ? Date.now() : 0, data })); } catch (e) {} }
-  grpNote(); if (RES.at && CFG.grp !== "all") render();
+  grpNote(); if (RES.at && grpSel().length) render();
 }
-function grpNote() { const n = $("#grpNote"); if (!n) return; const k = new Set(); for (const v of GMAP.values()) for (const x of v) k.add(x);
+function grpNote() { grpUI(); const n = $("#grpNote"); if (!n) return; const k = new Set(); for (const v of GMAP.values()) for (const x of v) k.add(x);
   n.textContent = GLOADING ? "กำลังโหลดกลุ่มเหรียญจาก CoinGecko (" + k.size + "/" + GRP.length + " กลุ่ม)..." : k.size ? "กลุ่มจาก CoinGecko • เหรียญหนึ่งอยู่ได้หลายกลุ่ม" : "โหลดกลุ่มเหรียญไม่ได้ ลองใหม่ภายหลัง"; }
 const sgn = (v, k = 1) => (v >= 0 ? "+" : "") + v.toFixed(k);
 const tfTag = (tf) => "<span class='tag tf'>" + TF[tf].label + "</span>";
@@ -825,7 +832,7 @@ function renderTF(tf) {
   if (R.errs.length) H.push("<div class='warn'>ดึงข้อมูลไม่ได้: " + esc(R.errs.slice(0, 8).join("; ")) + "</div>");
   mount("#scanOut", H.join(""));
 }
-function render() { if (!RES.at) return; CH = new Map(); CID = 0; setView(); if (CFG.tf === "all") renderAll(); else renderTF(CFG.tf); renderStats(); renderJournal(); }
+function render() { if (!RES.at) return; grpUI(); CH = new Map(); CID = 0; setView(); if (CFG.tf === "all") renderAll(); else renderTF(CFG.tf); renderStats(); renderJournal(); }
 const REF = { "4h": [36, 0.98], "1d": [30, 1.10], "1w": [27, 1.91] };     // ผลทดสอบย้อนหลัง: อัตราชนะ %, กำไรเฉลี่ยต่อไม้ (R)
 function renderJournal() {
   const H = ["<h2>สมุดบันทึกผลจริง</h2><div class='mut'>แอปจดทุกสัญญาณที่แสดงและผลเมื่อระบบออกให้เอง ใช้ดูว่าของจริงตรงกับผลทดสอบย้อนหลังหรือไม่ • นับเฉพาะสัญญาณที่แอปเห็นตอนเข้าใหม่ • เก็บในเบราว์เซอร์เครื่องนี้ ถ้าล้างข้อมูลเบราว์เซอร์หรือเปลี่ยนไฟล์แอปไปเปิดจากที่อื่น บันทึกจะหาย</div>"];
@@ -1016,10 +1023,8 @@ function init() {
   $("#selTopW").addEventListener("change", () => { CFG.nCoinsW = parseInt($("#selTopW").value, 10); if (!(CFG.nCoinsW >= 0)) CFG.nCoinsW = 60; saveCfg(); if (!BUSY) scan(); });
   $("#selPat").innerHTML = "<option value='all'>ทุกรูปแบบ</option>" + Object.keys(PAT).map((k) => "<option value='" + k + "'>" + esc(patName(k)) + "</option>").join("");
   $("#selPat").addEventListener("change", () => { CFG.pat = $("#selPat").value; saveCfg(); if (RES.at) render(); });
-  $("#selGrp").innerHTML = "<option value='all'>ทุกกลุ่ม</option>" + GRP.map(([, lab]) => "<option value='" + lab + "'>" + lab + "</option>").join("") + "<option value='other'>อื่นๆ (ไม่อยู่ในกลุ่มข้างบน)</option>";
-  if (CFG.grp !== "all" && CFG.grp !== "other" && !GRP.some(([, l]) => l === CFG.grp)) CFG.grp = "all"; $("#selGrp").value = CFG.grp;
-  $("#selGrp").addEventListener("change", () => { CFG.grp = $("#selGrp").value; saveCfg(); if (RES.at) { render(); window.scrollTo(0, 0); } });
-  loadGroups();
+  { const ok = new Set(GRP.map(([, l]) => l).concat(["other"])); const v = grpSel().filter((k) => ok.has(k)); CFG.grp = v.length ? v.join(",") : "all"; }
+  grpUI(); loadGroups();
   if (!OPT.includes(CFG.nCoins) && CFG.nCoins !== 0) CFG.nCoins = 20; if (!OPT.includes(CFG.nCoinsD) && CFG.nCoinsD !== 0) CFG.nCoinsD = 100; if (![0, 20, 60, 100, 200, 300].includes(CFG.nCoinsW)) CFG.nCoinsW = 60; if (CFG.pat !== "all" && !PAT[CFG.pat]) CFG.pat = "all"; syncControls();
   $("#fExtra").value = CFG.extra; $("#fExtra").addEventListener("change", () => { CFG.extra = $("#fExtra").value.trim(); saveCfg(); if (!BUSY) scan(); });
   $("#fAuto").checked = CFG.auto; $("#fAuto").addEventListener("change", () => { CFG.auto = $("#fAuto").checked; saveCfg(); schedule(); });
