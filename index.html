@@ -689,7 +689,7 @@ async function loadGroups() {
   let c = null; try { c = JSON.parse(localStorage.getItem("grp_cache") || "null"); } catch (e) { c = null; }
   if (c && c.data) setGroups(c.data);
   const fresh = c && c.at && Date.now() - c.at < 7 * 864e5 && Object.keys(c.data || {}).length === GRP.length;
-  grpNote(); if (fresh || GLOADING) return; GLOADING = true; const data = (c && c.data) || {};
+  if (fresh || GLOADING) { grpNote(); return; } GLOADING = true; grpNote(); const data = (c && c.data) || {};
   for (const [id, lab] of GRP) {
     if (fresh) break; let ok = false;
     for (let a = 0; a < 3 && !ok; a++) {
